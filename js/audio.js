@@ -1,0 +1,86 @@
+import { CONFIG as C } from './config.js';
+const NAMES = ['sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6'];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export class Sound {
+  constructor() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    this.buf = {};
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10; limiter.ratio.value = 12; limiter.attack.value = 0.002;
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0;
+    this.master.connect(limiter).connect(this.ctx.destination);
+    this.tick = 0;
+    this.out = { sara: 0, kari: 0, pan: 0, pull: 0 }; // いま鳴らしている内容（確認用）
+  }
+  // すべて読み込み、すぐ鳴らせる形に開き終えてから戻る
+  async load(progress) {
+    let done = 0;
+    await Promise.all(NAMES.map(async n => {
+      const r = await fetch(`sounds/${n}.wav`);
+      if (!r.ok) throw new Error(n);
+      const data = await r.arrayBuffer();
+      this.buf[n] = await new Promise((ok, ng) => this.ctx.decodeAudioData(data, ok, ng));
+      progress(++done / NAMES.length);
+    }));
+    this.sara = this.loop('sara');
+    this.pullLoop = this.loop('pull');
+  }
+  loop(name) {
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
+    s.buffer = this.buf[name]; s.loop = true; g.gain.value = 0;
+    s.connect(g).connect(p).connect(this.master); s.start();
+    return { s, g: g.gain, p: p.pan };
+  }
+  // 画面に触れた瞬間に呼ぶ。音量は急に上げない
+  unlock() {
+    this.ctx.resume?.().catch(() => {});
+    if (this.opened) return;
+    this.opened = true;
+    const g = this.master.gain, t = this.ctx.currentTime;
+    g.setValueAtTime(0, t); g.linearRampToValueAtTime(C.volume.master, t + C.volume.fadeIn);
+  }
+  play(name, { vol = 1, pan = 0, rate = 1, cut = 0 } = {}) {
+    if (this.ctx.state !== 'running') return;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
+    s.buffer = this.buf[name]; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1);
+    let node = s;
+    if (cut) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; s.connect(f); node = f; }
+    node.connect(g).connect(p).connect(this.master); s.start();
+  }
+  // near: 0..1 近さ / side: かけらのある側 -1..1 / tipPan: 先の位置 / move: 0..1 動きの大きさ
+  search(dt, { near, side, tipPan, move }) {
+    const o = this.out, t = this.ctx.currentTime;
+    o.sara = move * (1 - 0.8 * near) * C.volume.sara;
+    o.kari = near; o.pan = side; o.pull = 0;
+    this.sara.g.setTargetAtTime(o.sara, t, 0.04);
+    this.sara.p.setTargetAtTime(tipPan * 0.6, t, 0.04);
+    this.pullLoop.g.setTargetAtTime(0, t, 0.03);
+    if (near <= 0) { this.tick = 0; return; }
+    // 近いほど、粒が多く、大きく、明るくなる。止まっていても、すぐ近くなら小さく鳴る
+    this.tick += dt * near * (2.5 + 5 * near + 20 * move * (0.25 + near));
+    if (this.tick >= 1) {
+      this.tick = Math.random() * 0.35;
+      this.play('kari' + (1 + Math.floor(Math.random() * 6)), {
+        vol: C.volume.kari * (0.12 + 0.88 * near * near) * (0.45 + 0.55 * move) * (0.75 + Math.random() * 0.25),
+        pan: side, rate: 0.85 + near * 0.25 + Math.random() * 0.1, cut: 1800 + near * near * 12000,
+      });
+    }
+  }
+  // speed: 限度に対する速さ / strain: 割れるまでの近さ 0..1
+  pull(dt, { speed, strain, pan }) {
+    const t = this.ctx.currentTime;
+    this.out = { sara: 0, kari: 0, pan, pull: Math.min(1, speed) };
+    this.sara.g.setTargetAtTime(0, t, 0.03);
+    this.pullLoop.g.setTargetAtTime(C.volume.pull * Math.min(1, speed * 1.3), t, 0.04);
+    this.pullLoop.p.setTargetAtTime(pan * 0.5, t, 0.04);
+    this.pullLoop.s.playbackRate.setTargetAtTime(0.8 + Math.min(speed, 2) * 0.35 + strain * 0.4, t, 0.05);
+  }
+  quiet() {
+    const t = this.ctx.currentTime;
+    this.out = { sara: 0, kari: 0, pan: 0, pull: 0 };
+    this.sara?.g.setTargetAtTime(0, t, 0.05); this.pullLoop?.g.setTargetAtTime(0, t, 0.05);
+  }
+}

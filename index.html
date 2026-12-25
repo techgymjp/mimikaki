@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>耳かき</title>
+<meta name="description" content="カリッ、の音をたよりに探して、そっとすくう。静かな和室で楽しむ、音の耳かきゲーム">
+<meta name="theme-color" content="#1a100b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="耳かき">
+<meta property="og:description" content="カリッ、の音をたよりに探して、そっとすくう。静かな和室で楽しむ、音の耳かきゲーム">
+<meta property="og:url" content="https://techgymjp.github.io/mimikaki/">
+<meta property="og:image" content="https://techgymjp.github.io/mimikaki/img/ogp.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+</head>
+<body data-screen="load">
+<main id="frame">
+  <canvas id="view"></canvas>
+  <div id="shade"></div>
+
+  <section class="screen" id="load">
+    <p data-t="ph"></p>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="fail" hidden><p data-t="er"></p><button data-t="rt" id="retry"></button></div>
+  </section>
+
+  <section class="screen" id="title">
+    <h1 data-t="t"></h1>
+    <div class="menu">
+      <button class="main" id="start" data-t="st"></button>
+      <button id="how" data-t="hw"></button>
+      <select id="lang"></select>
+      <small data-t="dis"></small>
+    </div>
+  </section>
+
+  <section class="screen" id="play">
+    <button class="icon" id="quit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="paper"></div>
+    <p id="say" aria-live="polite"></p>
+  </section>
+
+  <section class="screen" id="result">
+    <h2 id="words"></h2>
+    <div class="menu">
+      <button class="main" id="again" data-t="ag"></button>
+      <div class="row"><button id="share" data-t="sh"></button><button id="home" data-t="ti"></button></div>
+    </div>
+  </section>
+
+  <dialog id="howto">
+    <h2 data-t="hw"></h2>
+    <p data-t="goal"></p>
+    <ol id="steps"></ol>
+    <p data-t="a1"></p>
+    <ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
+    <button class="main" data-close data-t="cl"></button>
+  </dialog>
+
+  <dialog id="sharebox">
+    <p id="sharetext"></p>
+    <a class="btn main" id="tox" target="_blank" rel="noopener">X</a>
+    <button id="copy" data-t="cp"></button>
+    <button data-close data-t="cl"></button>
+  </dialog>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
