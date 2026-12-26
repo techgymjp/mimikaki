@@ -10,10 +10,10 @@ random.seed(4); np.random.seed(4)
 U = 'expression/units/asian/'
 SLEEP = {U + 'eye-left-closure': 1, U + 'eye-right-closure': 1}
 G = {
- 'granny': dict(w={'macrodetails/asian-female-old': 1, 'macrodetails/universal-female-old-averagemuscle-averageweight': 1, U + 'mouth-corner-puller': .55}, skin=(.60, .36, .235), hair=(.40, .385, .36), wrinkle=1, cloth=((.23, .085, .10), (.62, .42, .28)), style='bun', brow=.5),
- 'carpenter': dict(w={'macrodetails/asian-male-young': .45, 'macrodetails/asian-male-old': .55, 'macrodetails/universal-male-young-averagemuscle-averageweight': .45, 'macrodetails/universal-male-old-averagemuscle-averageweight': .55, U + 'mouth-corner-puller': .3}, skin=(.45, .235, .135), hair=(.022, .018, .016), wrinkle=.55, cloth=((.025, .04, .075), (.09, .12, .18)), style='short', brow=1, band=True, beard=True),
- 'young': dict(w={'macrodetails/asian-male-young': 1, 'macrodetails/universal-male-young-averagemuscle-averageweight': 1, U + 'mouth-corner-puller': .15}, skin=(.62, .385, .265), hair=(.012, .010, .010), wrinkle=.08, cloth=((.10, .15, .12), (.32, .38, .28)), style='topknot', brow=1),
- 'oni': dict(w={'macrodetails/asian-male-old': .5, 'macrodetails/asian-male-young': .5, 'macrodetails/universal-male-old-averagemuscle-averageweight': .5, 'macrodetails/universal-male-young-averagemuscle-averageweight': .5, 'ears/l-ear-scale-incr': 1, 'ears/l-ear-shape-pointed': 1, 'ears/r-ear-scale-incr': 1, 'ears/r-ear-shape-pointed': 1, U + 'mouth-corner-puller': .5}, skin=(.42, .075, .045), hair=(.20, .10, .05), wrinkle=.6, cloth=((.42, .27, .06), (.03, .02, .015)), style='wild', brow=1.6, horns=True),
+ 'granny': dict(w={'macrodetails/asian-female-old': .5, 'macrodetails/asian-female-young': .5, 'macrodetails/universal-female-old-averagemuscle-averageweight': .5, 'macrodetails/universal-female-young-averagemuscle-averageweight': .5, 'head/head-round': .6, 'head/head-fat-incr': .7, **{f'cheek/{q}-cheek-{k}': v for q in 'lr' for k, v in (('volume-incr', .8), ('inner-incr', .5), ('trans-up', .3))}, **{f'eyes/{q}-eye-bag-decr': .6 for q in 'lr'}, U + 'mouth-corner-puller': .9, 'mouth/mouth-angles-up': .4}, skin=(.70, .43, .30), hair=(.52, .50, .47), wrinkle=.35, soft=True, cloth=((.23, .085, .10), (.62, .42, .28)), style='bun', brow=.5),
+ 'carpenter': dict(w={'macrodetails/asian-male-young': .45, 'macrodetails/asian-male-old': .55, 'macrodetails/universal-male-young-averagemuscle-averageweight': .45, 'macrodetails/universal-male-old-averagemuscle-averageweight': .55, U + 'mouth-corner-puller': .75, 'head/head-fat-incr': .3, 'mouth/mouth-angles-up': .3}, skin=(.54, .29, .17), hair=(.022, .018, .016), wrinkle=.35, soft=True, cloth=((.025, .04, .075), (.09, .12, .18)), style='short', brow=.8, band=True, beard=True),
+ 'young': dict(w={'macrodetails/asian-male-young': 1, 'macrodetails/universal-male-young-averagemuscle-averageweight': 1, U + 'mouth-corner-puller': .6, 'head/head-fat-incr': .3, 'head/head-round': .3, 'cheek/l-cheek-volume-incr': .5, 'cheek/r-cheek-volume-incr': .5}, skin=(.70, .43, .29), soft=True, hair=(.012, .010, .010), wrinkle=.08, cloth=((.10, .15, .12), (.32, .38, .28)), style='topknot', brow=.55),
+ 'oni': dict(w={'macrodetails/asian-male-old': .5, 'macrodetails/asian-male-young': .5, 'macrodetails/universal-male-old-averagemuscle-averageweight': .5, 'macrodetails/universal-male-young-averagemuscle-averageweight': .5, 'ears/l-ear-scale-incr': 1, 'ears/l-ear-shape-pointed': 1, 'ears/r-ear-scale-incr': 1, 'ears/r-ear-shape-pointed': 1, U + 'mouth-corner-puller': .9, 'head/head-round': .5, 'cheek/l-cheek-volume-incr': .6, 'cheek/r-cheek-volume-incr': .6}, skin=(.42, .075, .045), hair=(.20, .10, .05), wrinkle=.3, soft=True, cloth=((.42, .27, .06), (.03, .02, .015)), style='wild', brow=1.1, horns=True),
  'cat': dict(w={}, style='', hair=(.5, .5, .5)),
 }[guest]
 G['w'].update(SLEEP)
@@ -158,8 +158,25 @@ if guest != 'cat':
     vo = sk.n('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 42; sk.l(c0, vo.inputs['Vector'])
     b = sk.bump(vo.outputs[0], .10, .012)
     b = sk.bump(sk.noise(sk.co((9, 2.2, 2.6)), 1.5, 5, .65), .17 * wr + .02, .05, b); sk.bump(sk.noise(c0, 26, 8, .7), .22, .02, b)
+    if G.get('soft'):  # 頬・鼻先・耳の血色と、くちびる、生え際のなじみ
+        tint = sk.n('ShaderNodeVertexColor'); tint.layer_name = 'Tint'; sp = sk.n('ShaderNodeSeparateColor'); sk.l(tint.outputs[0], sp.inputs[0])
+        col = sk.mix(sp.outputs[0], col, (.80, .27, .19) if guest != 'oni' else (.62, .05, .035)); col = sk.mix(sp.outputs[1], col, (.66, .20, .16)); col = sk.mix(sp.outputs[2], col, tuple(a * .9 for a in G['hair'])); sk.color(col)
+        def moved(names):  # 変形で動く点の重心と広がり
+            q = {}
+            for n in names:
+                for l in open(D + 'targets/' + n + '.target'):
+                    a = l.split()
+                    if len(a) == 4 and a[0][0] != '#' and int(a[0]) in body_v: q[int(a[0])] = q.get(int(a[0]), 0) + sum(float(x) ** 2 for x in a[1:]) ** .5
+            i = np.array(list(q)); k = np.array([q[j] for j in i]); return i, k / k.max(), (V[i] * k[:, None]).sum(0) / k.sum()
+        EYE = {1: moved([U + 'eye-left-closure'])[2], -1: moved([U + 'eye-right-closure'])[2]}
+        if EYE[1][0] < 0: EYE = {1: EYE[-1], -1: EYE[1]}
+        lip_i, lip_k, LIP = moved(['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr']); print('EYE', EYE, 'LIP', LIP)
+        TINT_ = np.zeros((len(V), 4)); TINT_[:, 3] = 1
+        for sd in (-1, 1): c_ = EYE[sd] + np.array([sd * .14, -.36, 0]); TINT_[:, 0] = np.maximum(TINT_[:, 0], .50 * np.exp(-(((V[:, 0] - c_[0]) / .30) ** 2 + ((V[:, 1] - c_[1]) / .22) ** 2)) * (V[:, 2] > .3))
+        TINT_[lip_i, 1] = np.clip(lip_k * 1.4 - .3, 0, .55)
     us, fs = part(lambda p: p[1] > -2.7 and abs(p[0]) < 1.9)
     body = obj('skin', W[us], fs, sk, sub=2 if view == 'room' else 3)
+    if G.get('soft'): TA = body.data.color_attributes.new('Tint', 'FLOAT_COLOR', 'POINT')
     bvh = BVHTree.FromPolygons([tuple(p) for p in W[us]], fs)
 
     # 着物。体の面を少しふくらませて布にする
@@ -234,6 +251,9 @@ if guest != 'cat':
         line = np.interp(z, [-.45, -.30, -.12, .10, .16, .36, .42, .75, 1.1, 1.4], [-.85, -.70, .42, .42, .02, .02, .42, .88, 1.0, 1.0])
         if soft: line += .05 * noise.noise(Vector(p) * 6) + abs(random.gauss(0, .045))  # 生え際は、ばらつかせる
         return y > line - (0 if soft else .22) and not (x > 1.0 and -.3 < z < .3 and y < .45)
+    if G.get('soft'):
+        for i in us if G['style'] in ('bun', 'topknot') else []: TINT_[i, 2] = .9 * max(0, min(1, (V[i][1] - np.interp(V[i][2], [-.45, -.30, -.12, .10, .16, .36, .42, .75, 1.1, 1.4], [-.85, -.70, .42, .42, .02, .02, .42, .88, 1.0, 1.0]) + .02) / .1)) if i not in earv and not (abs(V[i][0]) > 1.0 and V[i][1] < .45) else 0
+        TA.data.foreach_set('color', TINT_[us].astype(np.float32).ravel())
     hv = [f for f in F if all(scalp(V[i]) and i not in earv and math.dist(V[i], (np.sign(V[i][0]) * V[tip][0], 0, .1)) > .62 for i in f)]
     for f in hv:
         for a, b_, c_ in ((f[0], f[1], f[2]), (f[0], f[2], f[-1])): tris.append((V[a], V[b_], V[c_]))
@@ -278,12 +298,19 @@ if guest != 'cat':
     B = []
     for i in range(int(420 * G['brow'])):
         sd = random.choice((-1, 1)); t = random.random(); x = .22 + t * .52; loc, nor, _, _ = stand.find_nearest(Vector((sd * x, BROW + .09 * math.sin(t * 2.6) + random.gauss(0, .02), 1.7)))
-        d = (Vector((sd, .25 - t * .7, 0))).normalized(); B.append([loc + (d * k / 13 + nor * .3 * math.sin(k / 13 * 1.4)) * .13 for k in range(14)])
+        d = (Vector((sd, .25 - t * .7, 0))).normalized(); B.append([loc + (d * k / 13 + nor * (.08 if G.get('soft') else .3) * math.sin(k / 13 * 1.4)) * (.10 if G.get('soft') else .13) for k in range(14)])
     if G.get('beard'):
         for i in range(3600):
             a = random.uniform(-1.25, 1.25); y = random.uniform(-1.35, -.45); loc, nor, _, _ = stand.find_nearest(Vector((math.sin(a) * 1.2, y, math.cos(a) * 1.5 + .2)))
             if loc.z > .30 and (loc.y < -.98 or abs(loc.x) > .50) and loc.y > -1.4: B.append([loc + (nor + Vector((0, -.8, 0))) * .05 * k / 13 for k in range(14)])
     bm = hm.copy(); [setattr(n.inputs['Color'], 'default_value', (*[a * .45 for a in G['hair']], 1)) for n in bm.node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED']
+    if G.get('soft'):  # にっこり閉じた目。上へふくらむ、やわらかい弧
+        lm = Mat('lash').set(Roughness=.6); lm.b.inputs['Base Color'].default_value = (.055, .026, .017, 1)
+        for sd in (-1, 1):
+            pt = []
+            for t_ in np.linspace(-1, 1, 25):
+                x = EYE[sd][0] + sd * .02 + .235 * t_; y = EYE[sd][1] - .075 + .085 * (1 - t_ * t_) - .015 * t_ * sd; h = stand.ray_cast(Vector((x, y, 4)), Vector((0, 0, -1)))[0]; pt.append(tuple(lie((x, y, h.z + .012)) + OFF))
+            tube('smile', pt, [.005 + .013 * (1 - abs(t_) ** 2.5) for t_ in np.linspace(-1, 1, 25)], lm)
     strands('brow', [world(s) for s in B], bm, .0055 if guest == 'granny' else .0038)
 
 if guest == 'cat':
@@ -344,6 +371,7 @@ if view == 'result':
 # ---------- 明かりとカメラ ----------
 light('POINT', (AX - .5, AY - 4, AZ + 1.5), 3000, (1, .58, .28), 1.3)
 light('AREA', (-5.5, -3.5, 8.5), 1150, (1, .74, .50), 3.2, (0, 0, 0))   # 手もとの行灯（画面の外）
+if G.get('soft'): light('AREA', (-1.5, -9, 4.5), 420, (1, .80, .62), 5, (0, -.5, .3))  # 顔の影をやわらげる
 light('AREA', (7, 5, 9), 260, (1, .52, .24), 3, (0, 0, .4))              # 髪と肩のふち
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.020, .022, .034, 1)
 if guest != 'cat': earw = lie(V[el].mean(0)) + OFF

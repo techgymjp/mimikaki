@@ -113,3 +113,13 @@ save('koto', d, 0.5);
 // ちりん：鈴つきの耳かき
 d = buf(1.0); [[0, 1], [0.07, 0.5], [0.13, 0.25]].forEach(([t, a]) => [[3320, 0.10, 1], [4870, 0.07, 0.5], [6410, 0.04, 0.3]].forEach(([f, dur, amp]) => ring(d, t, { f, dur, amp: a * amp, attack: 0.001 })));
 save('suzu', d, 0.35);
+// ばらばらっ：かき出した山が、懐紙に落ちる
+d = buf(1.1); for (let i = 0; i < 34; i++) { const t = 0.004 + (i / 34) ** 1.6 * 0.75, a = range(0.35, 1) * (1 - t); crack(d, t, a * 0.6, range(0.7, 1.2)); ring(d, t, { f: range(520, 860), f2: range(460, 700), dur: 0.022, amp: a * 0.5 }); }
+save('dosa', d, 0.8);
+// すぽっ：奥の栓が抜ける。低い空洞の響きのあとに、細かいかけらが転がる
+d = buf(1.6); [0, 0.03, 0.055].forEach((t, i) => crack(d, 0.002 + t, 0.6 + i * 0.2, 0.5)); ring(d, 0.09, { f: 150, f2: 330, dur: 0.06, amp: 1.5, attack: 0.006 }); ring(d, 0.09, { f: 300, f2: 620, dur: 0.035, amp: 0.5, attack: 0.005 });
+for (let i = 0; i < 40; i++) grain(d, 0.2 + rnd() ** 1.7 * 1.1, { f: range(2400, 6000), q: 2, dur: 0.004, amp: range(0.1, 0.5) });
+save('supo', d, 0.85);
+// すーっ：耳が通る。外の空気の音が、ふわっと広がって静まる
+d = buf(3.4); for (let i = 0; i < 1500; i++) { const t = rnd() * 3, e = Math.min(1, t / 0.7) * Math.exp(-Math.max(0, t - 0.7) / 0.8); grain(d, t, { f: range(900, 3200) + 3500 * Math.min(1, t), q: 0.8, dur: range(0.03, 0.08), amp: e * range(0.3, 1), attack: 0.03 }); }
+save('sou', d, 0.4);

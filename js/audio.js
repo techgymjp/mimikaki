@@ -1,5 +1,5 @@
 import { CONFIG as C } from './config.js';
-const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6', 'kona', 'gori', 'koku', 'mishi', 'fuwa', 'neiki', 'ngo', 'goro', 'pata', 'koto', 'suzu'];
+const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6', 'kona', 'gori', 'koku', 'mishi', 'fuwa', 'neiki', 'ngo', 'goro', 'pata', 'koto', 'suzu', 'dosa', 'supo', 'sou'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Sound {
@@ -28,12 +28,15 @@ export class Sound {
     }));
     this.sara = this.loop('sara');
     this.pullLoop = this.loop('pull'); this.kona = this.loop('kona'); this.fuwa = this.loop('fuwa'); this.neiki = this.loop('neiki'); this.goro = this.loop('goro');
-    this.bgm = this.loop('bgm'); this.bgm.g.value = C.volume.bgm;
+    this.ear = this.ctx.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.frequency.value = 18000; this.ear.connect(this.master); // 耳の詰まり具合
+    this.bgm = this.loop('bgm', this.ear); this.bgm.g.value = C.volume.bgm;
   }
-  loop(name) {
+  // open: 0=詰まっている 1=すっきり
+  clear(open, time = 0.4) { this.ear.frequency.setTargetAtTime(260 * Math.pow(70, open), this.ctx.currentTime, time); }
+  loop(name, to = this.master) {
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
     s.buffer = this.buf[name]; s.loop = true; g.gain.value = 0;
-    s.connect(g).connect(p).connect(this.master); s.start();
+    s.connect(g).connect(p).connect(to); s.start();
     return { s, g: g.gain, p: p.pan };
   }
   // 画面に触れた瞬間に呼ぶ。音量は急に上げない
@@ -45,23 +48,23 @@ export class Sound {
     g.setValueAtTime(0, t); g.linearRampToValueAtTime(C.volume.master, t + C.volume.fadeIn);
   }
   music(v) { if (v !== this.bgmTo) { this.bgmTo = v; this.bgm.g.setTargetAtTime(v, this.ctx.currentTime, 0.5); } }
-  play(name, { vol = 1, pan = 0, rate = 1, cut = 0 } = {}) {
+  play(name, { vol = 1, pan = 0, rate = 1, cut = 0, len = 0 } = {}) {
     if (this.ctx.state !== 'running') return;
     if (/^(kari|hook|gori|tap)/.test(name)) { rate *= this.tone.rate; cut *= this.tone.cut; }
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
     s.buffer = this.buf[name]; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1);
     let node = s;
     if (cut) { const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; s.connect(f); node = f; }
-    node.connect(g).connect(p).connect(this.master); s.start();
+    node.connect(g).connect(p).connect(this.master); if (len) { const t = this.ctx.currentTime; g.gain.setTargetAtTime(0, t + len * 0.4, len * 0.2); s.start(t, Math.random()); s.stop(t + len * 1.6); } else s.start();
   }
   // near: 0..1 近さ / side: かけらのある側 -1..1 / tipPan: 先の位置 / move: 0..1 動きの大きさ
-  search(dt, { near, side, tipPan, move, kind }) {
+  search(dt, { near, side, tipPan, move, kind, drag = 0 }) {
     const o = this.out, t = this.ctx.currentTime;
     o.sara = move * (1 - 0.8 * near) * C.volume.sara;
     o.kari = near; o.pan = side; o.pull = 0;
     this.sara.g.setTargetAtTime(o.sara, t, 0.04);
     this.sara.p.setTargetAtTime(tipPan * 0.6, t, 0.04);
-    this.pullLoop.g.setTargetAtTime(0, t, 0.03);
+    this.pullLoop.g.setTargetAtTime(drag * C.volume.pull * 0.8, t, 0.04); this.pullLoop.p.setTargetAtTime(tipPan * 0.5, t, 0.04); this.pullLoop.s.playbackRate.setTargetAtTime(0.75 + drag * 0.4, t, 0.05);
     // 粉は、しゅわしゅわと続く音。ほかは粒で鳴る
     this.kona.g.setTargetAtTime(kind === 'powder' ? near * near * (0.12 + 0.5 * move) : 0, t, 0.05); this.kona.p.setTargetAtTime(side, t, 0.05);
     if (kind === 'powder') { this.tick = 0; return; }

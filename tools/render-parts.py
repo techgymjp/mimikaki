@@ -53,7 +53,7 @@ if what == 'canal':  # js/ear.js と同じ形・同じカメラ（半径2の筒�
     light('POINT', (.9, -.4, 1.25), 150, (1, .62, .33), .35); light('POINT', (-1.1, .3, 1.4), 45, (1, .5, .25), .5)
     bg[0].default_value = (0, 0, 0, 1); co.location = (0, 0, 1.7); co.rotation_euler = (math.radians(48), 0, 0); cam.angle_y = math.radians(62); W, H = 1000, 1612; sc.view_settings.exposure = .1
 else:  # 乾いた木の皮のような、かけら
-    seed, big = {'a': (1, 1), 'b': (5, 1), 'c': (8, 1), 'h1': (3, .62), 'h2': (12, .62), 'big': (17, .98), 'powder': (30, 0)}[kind]; random.seed(seed)
+    seed, big = {'a': (1, 1), 'b': (5, 1), 'c': (8, 1), 'h1': (3, .62), 'h2': (12, .62), 'big': (17, .98), 'powder': (30, 0), 'core': (40, 0)}[kind]; random.seed(seed)
     def flake(cx, cy, R, z0, sd):
         S, Q = 90, 26; v = []; f = []
         for sg in (1, -1):
@@ -65,7 +65,20 @@ else:  # 乾いた木の皮のような、かけら
                     lay = .035 * R * round(3 * noise.noise((x * 2.2 / R, y * 5 / R, sd + 2))); v.append((cx + x, cy + y, z0 + k + sg * (.07 * R * (1 - t ** 6)) + (lay if sg > 0 else 0)))
                     if j < Q: q = (o + j * S + i, o + (j + 1) * S + i, o + (j + 1) * S + (i + 1) % S, o + j * S + (i + 1) % S); f.append(q if sg > 0 else q[::-1])
         return v, f
-    if big: mesh(*flake(0, 0, big, .22, seed))
+    if kind == 'core':  # 奥をふさぐ大物。でこぼこの塊に、かけらをびっしり貼り重ねる
+        from mathutils import Matrix
+        def lump(d): return 1 + .20 * noise.noise(d * 1.5 + Vector((3, 1, 2))) + .10 * noise.noise(d * 3.4)
+        v, f = [], []; S, Q = 90, 40
+        for j in range(Q + 1):
+            for i in range(S):
+                t, a = j / Q * math.pi * .55, i / S * 2 * math.pi; d = Vector((math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t))); q = d * lump(d); v.append((q.x * 1.62, q.y * 1.50, q.z * 1.05))
+                if j < Q: f.append((j * S + i, (j + 1) * S + i, (j + 1) * S + (i + 1) % S, j * S + (i + 1) % S))
+        mesh(v, f)
+        for i in range(210):
+            t = math.acos(1 - random.random() * 1.02) ; a = random.random() * 6.283; d = Vector((math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t))); q = d * (lump(d) + random.uniform(-.03, .07)); q = Vector((q.x * 1.62, q.y * 1.50, q.z * 1.05))
+            n_ = Vector((d.x / 1.62, d.y / 1.50, d.z / 1.05)).normalized(); n_ = (n_ + Vector((random.gauss(0, .24), random.gauss(0, .24), random.gauss(0, .1)))).normalized()
+            M = n_.to_track_quat('Z', 'Y').to_matrix() @ Matrix.Rotation(random.random() * 6.283, 3, 'Z'); vv, ff = flake(0, 0, random.choice((.18, .26, .34, .42, .50)) * random.uniform(.85, 1.15), .02, i * 2.3); mesh([tuple(M @ Vector(p) + q) for p in vv], ff)
+    elif big: mesh(*flake(0, 0, big, .22, seed))
     else:
         for i in range(70): r = 1.0 * random.random() ** .7; a = random.random() * 6.283; mesh(*flake(math.cos(a) * r * 1.2, math.sin(a) * r * .75, random.uniform(.05, .16), .05, i * 3.7))
     P.inputs['Roughness'].default_value = .82; P.inputs['Subsurface Weight'].default_value = .15; P.inputs['Subsurface Scale'].default_value = .1
@@ -73,6 +86,7 @@ else:  # 乾いた木の皮のような、かけら
     L(ramp(n, (.28, (.22, .11, .04)), (.5, (.52, .32, .14)), (.75, (.76, .56, .30))), P.inputs['Base Color']); b = bump(n, .8, .06); bump(N('ShaderNodeTexNoise', tc, Scale=16, Detail=6).outputs[0], .35, .02, b)
     light('AREA', (-4, -2, 6), 420, (1, .82, .60), 2.2, (0, 0, 0)); light('AREA', (5, 4, 4), 160, (1, .62, .34), 2, (0, 0, 0)); bg[0].default_value = (.12, .10, .08, 1)
     sc.render.film_transparent = True; co.location = (0, -5.2, 6.2); co.rotation_euler = (Vector((0, 0, .1)) - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 78; W = H = 256
+    if kind == 'core': co.location = (0, -2.4, 9); co.rotation_euler = (Vector((0, 0, .2)) - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 51; W = H = 640
 sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 sc.render.resolution_x = int(W * scale); sc.render.resolution_y = int(H * scale); sc.render.filepath = os.path.abspath(out); bpy.ops.render.render(write_still=True)

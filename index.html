@@ -53,6 +53,7 @@
   <p id="who"></p>
 
   <section class="screen" id="play">
+    <div id="meter" hidden><i id="zone"></i><b id="needle"></b></div>
     <button class="icon" id="quit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="paper"></div>
     <p id="say" aria-live="polite"></p>
@@ -67,12 +68,12 @@
     </div>
   </section>
 
-  <dialog id="howto">
+  <dialog id="howto" tabindex="-1" autofocus>
     <h2 data-t="hw"></h2>
     <p data-t="goal"></p>
     <ol id="steps"></ol>
     <p data-t="a1"></p>
-    <ul><li data-t="pd"></li><li data-t="kp"></li><li data-t="kb"></li><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
+    <ul><li data-t="wn"></li><li data-t="wz"></li><li data-t="pd"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
     <button class="main" data-close data-t="cl"></button>
   </dialog>
 

@@ -13,6 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0806;color:var(--pa
 [data-screen=enter] #i-ear{opacity:1!important;transform:scale(2.6);transition:opacity .55s .75s,transform 1.1s .75s ease-in}
 #view{visibility:hidden}[data-screen=play] #view{visibility:visible}
 #items{position:absolute;inset:0;display:none}[data-screen=result] #items{display:block}
+#items b{position:absolute;left:64%;top:74.5%;transform:translateX(-50%);color:#5a2f1a;font:600 19px Georgia,serif}
 #items img{opacity:1;inset:auto;height:auto;filter:drop-shadow(2px 3px 2px #1a0d0666)}
 #who{position:absolute;inset-inline:20px;bottom:16%;margin:0;text-align:center;font:600 24px/1.4 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif",Georgia,serif;text-shadow:0 1px 8px #000,0 0 2px #000;opacity:0;pointer-events:none;transition:opacity .4s}
 [data-screen=enter] #who{opacity:1}
@@ -20,6 +21,7 @@ h1,#result h2{text-shadow:0 2px 14px #000a,0 0 3px #0008}
 /* 明るい行灯の上でも、文字が読めるように上を暗くする */
 #scene::after{content:'';position:absolute;inset:0 0 auto;height:34%;background:linear-gradient(#140a05e0,#140a0599 45%,#140a0500);opacity:0;pointer-events:none}
 [data-screen=title] #scene::after,[data-screen=result] #scene::after{opacity:1}
+#i-canal{transition:filter 1.2s}
 #shade{position:absolute;inset:0;background:#0d0806;opacity:0;pointer-events:none;transition:opacity .45s}
 #shade.on,[data-screen=load] #shade{opacity:1}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;text-align:center;pointer-events:none;
@@ -48,17 +50,20 @@ small{font-size:13px;line-height:1.5;color:#f3e6cc;text-shadow:0 1px 4px #000}
 #result h2 span{display:block;font-size:.65em}
 
 /* 遊んでいる間は、耳の中の絵に文字もボタンも重ねない。案内は、絵の外（下端の帯）にだけ出す */
-#frame{--strip:calc(env(safe-area-inset-bottom) + 52px)}
+#frame{--strip:calc(env(safe-area-inset-bottom) + 58px)}
 [data-screen=play] #scene{left:0;width:100%;aspect-ratio:auto;transform:none;bottom:var(--strip)}
 [data-screen=play] #scene img{object-fit:cover}
 [data-screen=play] #view{height:calc(100% - var(--strip));bottom:auto}
-#play{inset:auto 0 0;height:var(--strip);padding:0 0 env(safe-area-inset-bottom);background:#0d0806;flex-direction:row;gap:4px}
+#play{inset:auto 0 0;height:var(--strip);padding:9px 0 env(safe-area-inset-bottom);background:#0d0806;flex-direction:row;gap:4px}
 #play .icon{flex:none;width:48px;min-height:48px;padding:14px;border:0;background:transparent;opacity:.8}
 .icon svg{display:block;stroke:var(--paper);stroke-width:2;stroke-linecap:round}
-#paper{direction:ltr;flex:none;display:flex;gap:2px;padding-inline:4px 12px}
-#paper svg{width:20px;height:20px}
-#paper .new{animation:drop .35s ease-in}
-@keyframes drop{from{transform:translateY(-20px) rotate(-50deg);opacity:0}}
+#paper{direction:ltr;flex:none;min-width:74px;text-align:start;padding-inline:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#paper b{font-size:23px;line-height:1}#paper b.on{color:var(--lamp)}#paper small{font-size:12px;margin-inline-start:2px}
+/* 速さの目盛り。色のついた所を越えると崩れる。金色は、大物が長く取れる速さ */
+#meter{position:absolute;inset:0 0 auto;height:9px;background:#5a1c12;direction:ltr;overflow:hidden}
+#zone{position:absolute;top:0;bottom:0;left:0;background:#8d7a57}#zone.gold{background:#f2b63c}
+#needle{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1.500px #1a100b}
+#meter.hot{animation:hot .16s infinite alternate}@keyframes hot{to{background:#e0402a}}
 #say{flex:1;min-width:0;margin:0;padding-inline-end:8px;overflow-wrap:anywhere;font-size:15px;line-height:1.25;opacity:0;transition:opacity .3s;word-break:auto-phrase}
 #say.on{opacity:1}
 
@@ -67,15 +72,15 @@ small{font-size:13px;line-height:1.5;color:#f3e6cc;text-shadow:0 1px 4px #000}
 [data-screen=play] #frame{background:#0d0806}
 
 /* 結果。絵の下に、花とボタンの場所を分けて置く */
-#frame{container-type:size;--panel:calc(env(safe-area-inset-bottom) + 232px);--ih:max(calc((100cqh - var(--panel))/.82),161.2cqw)}
+#frame{container-type:size;--panel:calc(env(safe-area-inset-bottom) + 248px);--ih:max(calc((100cqh - var(--panel))/.82),161.2cqw)}
 [data-screen=result] #scene{top:auto;height:var(--ih);bottom:calc(var(--panel) - .18*var(--ih))}
 #result{padding-bottom:0}
 #result .menu{position:absolute;inset:auto 0 0;height:var(--panel);max-width:none;padding:10px 24px calc(env(safe-area-inset-bottom) + 14px);background:#0d0806;gap:8px}
 #score{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex:1;align-items:center}
-#score li{word-break:auto-phrase;text-wrap:balance;flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:2px;font-size:12px;line-height:1.25;opacity:.55;align-self:start}
+#score{gap:4px!important}#score li{word-break:auto-phrase;text-wrap:balance;flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:2px;font-size:clamp(9px,2.8vw,11px);line-height:1.2;overflow-wrap:anywhere;opacity:.55;align-self:start}
 #score li.on{opacity:1}#score svg{width:34px;height:34px}#score .on svg{animation:bloom .5s calc(.35s + var(--i)*.25s) backwards}
 @keyframes bloom{from{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.2)}}
-.fl{fill:none;stroke:#f3e6cc99;stroke-width:1.2;width:15px;height:15px;vertical-align:-2px}.fl.on{fill:#e8747c;stroke:none}.fl .c{fill:none}.fl.on .c{fill:#ffe2a0}
+.fl{fill:none;stroke:#f3e6cc99;stroke-width:1.2;width:15px;height:15px;vertical-align:-2px}#tiles .fl{width:13px;height:13px}.fl.on{fill:#e8747c;stroke:none}.fl .c{fill:none}.fl.on .c{fill:#ffe2a0}
 #gift{margin:0;font-size:13px;line-height:1.3}#gift.new{color:var(--lamp);font-weight:700;font-size:15px}
 
 /* 遊びを選ぶ */
@@ -100,5 +105,5 @@ dialog .main{background:var(--ink);color:var(--paper)}
 #shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#shelf button{margin:0;padding:8px 6px;border-color:#2a1a1033;font-size:14px;min-height:76px}
 #shelf .on{border:2px solid #b3261a;background:#fff6e6}#shelf svg.pk{display:block;width:100%}#shelf :disabled{background:#2a1a1012;color:#2a1a10aa;cursor:default}#shelf .fl{stroke:#2a1a1099}
 #sharetext{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){#paper .new,#score .on svg{animation:none}}
+@media(prefers-reduced-motion:reduce){#meter.hot,#score .on svg{animation:none}}
 @media(prefers-reduced-motion:reduce){[data-screen=enter] #i-room,[data-screen=enter] #i-ear{transform:none}}
