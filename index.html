@@ -54,9 +54,10 @@
 
   <section class="screen" id="play">
     <div id="meter" hidden><i id="zone"></i><b id="needle"></b></div>
-    <button class="icon" id="quit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="icon" id="quit"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <div id="paper"></div>
     <p id="say" aria-live="polite"></p>
+    <div id="offer" hidden><button class="main" id="undo" data-t="rw"></button><button id="skip" data-t="rx"></button></div>
   </section>
 
   <section class="screen" id="result">
@@ -75,6 +76,12 @@
     <p data-t="a1"></p>
     <ul><li data-t="wn"></li><li data-t="wz"></li><li data-t="pd"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
     <button class="main" data-close data-t="cl"></button>
+  </dialog>
+
+  <dialog id="pause">
+    <h2 data-t="pa"></h2>
+    <button class="main" data-close data-t="re"></button>
+    <button id="leave" data-t="ti"></button>
   </dialog>
 
   <dialog id="picks">

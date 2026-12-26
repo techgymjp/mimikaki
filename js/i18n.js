@@ -1,6 +1,7 @@
 import { addMore } from './i18n2.js';
 import { addMore as addMore3 } from './i18n3.js';
 import { addMore as addMore4 } from './i18n4.js';
+import { addMore as addMore5 } from './i18n5.js';
 // 20の言語。鍵の意味:
 // t 題名 / ph イヤホン / er 読み込み失敗 / rt もう一度読み込む / st はじめる / hw 遊び方 / dis 注意書き
 // goal 目的 / a1 音の聴き方 / c1-3 スマホの操作 / p1-3 PCの操作 / n1-3 知っておくこと
@@ -309,4 +310,4 @@ export function pickLang() {
   return 'en';
 }
 
-addMore(TEXT); addMore3(TEXT); addMore4(TEXT);
+addMore(TEXT); addMore3(TEXT); addMore4(TEXT); addMore5(TEXT);

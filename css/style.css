@@ -25,7 +25,7 @@ h1,#result h2{text-shadow:0 2px 14px #000a,0 0 3px #0008}
 #shade{position:absolute;inset:0;background:#0d0806;opacity:0;pointer-events:none;transition:opacity .45s}
 #shade.on,[data-screen=load] #shade{opacity:1}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;text-align:center;pointer-events:none;
-  padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px)}
+  padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + var(--banner-h,0px) + 20px)}
 .screen button,.screen select{pointer-events:auto}
 [data-screen=load] #load,[data-screen=title] #title,[data-screen=play] #play,[data-screen=modes] #modes,[data-screen=result] #result{display:flex}
 [hidden]{display:none!important}
@@ -67,15 +67,23 @@ small{font-size:13px;line-height:1.5;color:#f3e6cc;text-shadow:0 1px 4px #000}
 #say{flex:1;min-width:0;margin:0;padding-inline-end:8px;overflow-wrap:anywhere;font-size:15px;line-height:1.25;opacity:0;transition:opacity .3s;word-break:auto-phrase}
 #say.on{opacity:1}
 
+/* アプリ版：割れた大物を、広告を見て元に戻す案内。耳の絵には重ねず、下の帯だけに出す */
+#offer{flex:1;display:flex;gap:6px;padding:0 8px;height:100%;align-items:center;position:relative}
+#offer button{min-height:42px;padding:3px 8px;font-size:13px;line-height:1.2;flex:1;min-width:0;overflow-wrap:anywhere}#offer .main{flex:2}
+#offer::before{content:'';position:absolute;top:-9px;left:0;height:4px;width:100%;transform-origin:0 0;transform:scaleX(var(--left,1));background:var(--lamp)}
+.ask>:not(#offer){display:none!important}
+#pause{width:min(80vw,320px);text-align:center}
+#about{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13px;margin-bottom:0}#about a{color:inherit;padding:10px 0}#about button{width:auto;margin:0;min-height:40px;padding:6px 12px;font-size:13px}#about small{color:inherit;text-shadow:none}
+
 /* 目を閉じて */
 [data-mode=blind][data-screen=play] #scene,[data-mode=blind] #view{opacity:0}[data-mode=blind] #view{cursor:none}
 [data-screen=play] #frame{background:#0d0806}
 
 /* 結果。絵の下に、花とボタンの場所を分けて置く */
-#frame{container-type:size;--panel:calc(env(safe-area-inset-bottom) + 248px);--ih:max(calc((100cqh - var(--panel))/.82),161.2cqw)}
+#frame{container-type:size;--panel:calc(env(safe-area-inset-bottom) + var(--banner-h,0px) + 248px);--ih:max(calc((100cqh - var(--panel))/.82),161.2cqw)}
 [data-screen=result] #scene{top:auto;height:var(--ih);bottom:calc(var(--panel) - .18*var(--ih))}
 #result{padding-bottom:0}
-#result .menu{position:absolute;inset:auto 0 0;height:var(--panel);max-width:none;padding:10px 24px calc(env(safe-area-inset-bottom) + 14px);background:#0d0806;gap:8px}
+#result .menu{position:absolute;inset:auto 0 0;height:var(--panel);max-width:none;padding:10px 24px calc(env(safe-area-inset-bottom) + var(--banner-h,0px) + 14px);background:#0d0806;gap:8px}
 #score{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex:1;align-items:center}
 #score{gap:4px!important}#score li{word-break:auto-phrase;text-wrap:balance;flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:2px;font-size:clamp(9px,2.8vw,11px);line-height:1.2;overflow-wrap:anywhere;opacity:.55;align-self:start}
 #score li.on{opacity:1}#score svg{width:34px;height:34px}#score .on svg{animation:bloom .5s calc(.35s + var(--i)*.25s) backwards}
@@ -91,7 +99,7 @@ small{font-size:13px;line-height:1.5;color:#f3e6cc;text-shadow:0 1px 4px #000}
 #tiles .dark{background:#000;box-shadow:inset 0 0 0 1px #f3e6cc55}
 #tiles span{background:#140a05cc;font-size:13px;line-height:1.25;padding:5px 4px 1px;overflow-wrap:anywhere}#tiles i{background:#140a05cc;padding-bottom:5px}
 
-dialog{border:0;border-radius:6px;background:var(--paper);color:var(--ink);width:min(92vw,440px);max-height:88dvh;overflow:auto;padding:24px 22px;overscroll-behavior:contain}
+dialog{border:0;border-radius:6px;background:var(--paper);color:var(--ink);width:min(92vw,440px);max-height:calc(88dvh - var(--banner-h,0px));bottom:var(--banner-h,0px);overflow:auto;padding:24px 22px;overscroll-behavior:contain}
 dialog::backdrop{background:#0d0806cc}
 dialog h2{font-size:26px}
 dialog p{margin:12px 0}

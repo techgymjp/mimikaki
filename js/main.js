@@ -3,6 +3,8 @@ import { TEXT, LANGS, pickLang } from './i18n.js';
 import { Sound } from './audio.js';
 import { THREE } from './models.js';
 import { Ear, R } from './ear.js';
+import { Ads, NATIVE, plugin } from './ads.js';
+import { APP_VERSION } from './build-info.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -21,15 +23,15 @@ function setLang(l) {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });
   if (C.picks && $('modes')) drawPicks();
   $('steps').replaceChildren(...steps().map(s => Object.assign(document.createElement('li'), { textContent: s })));
-  $('lang').setAttribute('aria-label', T.lg); $('quit').setAttribute('aria-label', T.ti);
+  $('lang').setAttribute('aria-label', T.lg); $('quit').setAttribute('aria-label', T.pa); about();
 }
 const steps = () => touchDevice ? [T.w1, T.w2, T.w3, T.w4] : [T.wm, T.w1, T.w2, T.w3, T.w4];
 for (const [k, v] of Object.entries(LANGS)) $('lang').add(new Option(v, k));
 $('lang').onchange = e => { setLang(e.target.value); store.set('lang', lang); };
 
 // ---------- 画面 ----------
-let renderer, sound, ear, screen = 'load', ratio, W = 1, H = 1;
-const show = s => { screen = s; document.body.dataset.screen = s; };
+let renderer, sound, ear, screen = 'load', ratio, W = 1, H = 1, entering = false;
+const show = s => { screen = s; document.body.dataset.screen = s; if (!entering) Ads.banner(s === 'title' || s === 'result'); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -93,6 +95,12 @@ function drawPicks() {
     b.onclick = () => { mode = dark ? 'blind' : 'guest'; if (!dark) guest = i; begin(); }; return b;
   }));
 }
+function about() { // アプリ版だけ：遊び方のいちばん下に、版の番号、プライバシーポリシー、広告の設定
+  if (!NATIVE) return;
+  let e = $('about'); if (!e) { e = document.createElement('p'); e.id = 'about'; $('howto').append(e); }
+  const a = Object.assign(document.createElement('a'), { href: lang === 'ja' ? 'https://techgym.jp/privacy-policy/' : 'https://techgym.jp/privacy-policy-en/', target: '_blank', rel: 'noopener', textContent: T.pv });
+  e.replaceChildren(a); if (Ads.privacy) e.append(Object.assign(document.createElement('button'), { textContent: T.as, onclick: () => Ads.options() })); e.append(Object.assign(document.createElement('small'), { textContent: APP_VERSION }));
+}
 setLang(lang); $('lang').value = lang;
 
 // ---------- 1回の遊び ---------- かき出す（sweep）→ 奥の大物をゆらす（rock）→ 引き抜く（pull）→ 仕上げの梵天（bonten）
@@ -102,6 +110,7 @@ const pointer = { on: false, down: false, mouse: false, x: 0, y: 0 };
 const gap = (p, q) => Math.hypot((p.a - q.a) * R, p.z - q.z), rand = (a, b) => a + (b - a) * Math.random();
 const load = () => g.load.reduce((s, p) => s + p.mm, 0);
 function newGame() {
+  shut();
   const G = mode === 'blind' ? C.blind : mode === 'puff' ? { pieces: 0, powder: 0, chips: 0, hitch: 0, shy: 1 } : C.guests[guest], P = C.place, list = [];
   const kinds = [...Array(G.pieces).fill('flake').fill('powder', 0, G.powder), ...Array(G.chips).fill('chip')];
   kinds.forEach(kind => { // 奥ほど多い。すき間の取れる所を探し、なければ重なってよい
@@ -110,7 +119,7 @@ function newGame() {
     list.push({ ...p, kind, mm, rot: rand(0, 6.28), size: kind === 'powder' ? 0.95 : kind === 'chip' ? 0.4 : 0.52 + mm * 0.055, pic: kind === 'powder' ? 'powder' : kind === 'chip' ? 'chip' : ['a', 'b', 'c', 'h1', 'h2'][Math.floor(Math.random() * 5)] });
   });
   const every = G.turn || G.purr;
-  g = { G, list, count: G.pieces, load: [], got: [], total: 0, broken: 0, open: false, first: mode === 'guest' && !store.get('taught4'), lost: 0,
+  g = { G, list, count: G.pieces, load: [], got: [], total: 0, broken: 0, open: false, first: mode === 'guest' && !store.get('taught4'), lost: 0, undone: 0, safe: null, paused: false,
     core: mode === 'puff' ? null : { a: rand(-0.45, 0.45), z: C.coreZ, loose: 0, mm: C.coreBase, hitch: Array.from({ length: G.hitch }, (_, i) => ({ z: C.coreZ + (C.pullExit - C.coreZ) * (i + 1 + rand(-0.2, 0.2)) / (G.hitch + 1) - C.hitchLong / 2 })) },
     phase: 'sweep', x: 0, y: 0, vy: 0, vx: 0, fresh: true, a: 0, z: -4, speed: 0, still: 0, seated: false, near: 0, kind: '', strain: 0, stall: 0, bend: 0, tilt: 0,
     rub: 0, flinch: 0, jolt: 0, t: 0, over: false, turn: every ? { state: 'sleep', t: every * rand(0.7, 1.2) } : null, sway: 0, puff: 0, lim: 0, streak: 0, tick: 0 };
@@ -143,12 +152,13 @@ function strip() { // 下の帯：取れた量と、速さの目盛り
 function step(dt) {
   g.t += dt; g.jolt = Math.max(0, g.jolt - dt * 2.2);
   if (g.phase === 'lift') return lift(dt);
-  if (g.phase === 'wince' || g.phase === 'end') { sound.quiet(); return; }
+  if (g.phase === 'offer') return offer(dt);
+  if (g.phase === 'wince' || g.phase === 'end' || g.phase === 'ad') { sound.quiet(); return; }
   if (g.turn && g.phase !== 'bonten') sleeper(dt);
   if (g.phase === 'wince') return;
   if (!pointer.on) { // 指を離した
     if (g.phase === 'rock' || g.phase === 'pull') letGo(); else if (g.load.length) putDown();
-    g.speed = 0; g.still = 0; g.rub = 0; g.bend *= 0.8; g.fresh = true; g.near = 0; sound.quiet(); return;
+    g.speed = 0; g.still = 0; g.seated = false; g.rub = 0; g.bend *= 0.8; g.fresh = true; g.near = 0; sound.quiet(); return;
   }
   // 指の少し上を、わずかに遅れてついてくる（画面の高さ=1 の単位）
   const tx = pointer.x / H, ty = (pointer.y - (pointer.mouse ? C.mouseOffset : C.fingerOffset)) / H;
@@ -259,9 +269,10 @@ function pull(dt, at) { // 大物を引き抜く。割れるぎりぎりの速�
     if (g.tick > 0.02) { g.tick = 0; g.streak++; sound.play('kari' + (1 + g.streak % 6), { vol: 0.8, rate: 0.8 + Math.min(g.streak, 24) * 0.028, pan: g.a / 0.95 }); if (g.streak % 3 === 0) buzz(6); }
   } else { p.mm += v * dt * C.coreSlow; if (rel < 0.35) g.streak = 0; }
   p.z = g.z; p.a = g.a;
+  if (g.strain === 0) g.safe = { mm: p.mm, z: p.z, a: p.a, hitch: p.hitch.map(h => ({ ...h })) }; // 割れる前の形
   if (g.strain >= 1) { // 途中で割れた。少し奥へもどる
     p.mm = Math.max(C.coreBase - 3, p.mm * 0.6); p.z = Math.max(C.coreZ, g.z - 0.5); p.a = clamp(p.a, -0.45, 0.45); if (g.load.length) putDown(); g.phase = 'sweep'; g.seated = true; g.strain = 0; g.broken++;
-    sound.quiet(); sound.play('crack', { vol: 0.9 }); buzz(30); ear.crumbs(p.a, g.z); tell(T.wf); return;
+    sound.quiet(); sound.play('crack', { vol: 0.9 }); buzz(30); ear.crumbs(p.a, g.z); tell(T.wf); if (g.safe && g.undone < C.undoMax && Ads.rewardReady) { g.phase = 'offer'; g.offerT = 0; } return;
   }
   if (pointer.mouse && !pointer.down) return letGo();
   const waiting = g.turn && g.turn.state !== 'sleep'; // 寝返りを待つ間は、止まっていてよい
@@ -269,6 +280,23 @@ function pull(dt, at) { // 大物を引き抜く。割れるぎりぎりの速�
   if (g.stall > C.stallTime) return letGo();
   if (g.z >= C.pullExit) out();
 }
+// アプリ版だけ：大物が割れたら、少し待ってから下の帯で案内する。広告を最後まで見ると、割れる前に戻る
+function offer(dt) {
+  sound.quiet(); g.near = 0; g.fresh = true; g.offerT += dt;
+  if ($('offer').hidden && g.offerT > C.undoWait) { say(''); $('offer').hidden = false; $('play').classList.add('ask'); }
+  $('offer').style.setProperty('--left', clamp(1 - (g.offerT - C.undoWait) / C.undoTime, 0, 1));
+  if (g.offerT > C.undoWait + C.undoTime) decline();
+}
+function shut() { $('offer').hidden = true; $('play').classList.remove('ask'); }
+function decline() { shut(); if (g?.phase !== 'offer') return; g.phase = 'sweep'; g.fresh = true; g.seated = true; busyUntil = 0; say(hint()); }
+$('skip').onclick = decline;
+$('undo').onclick = async () => {
+  if (g?.phase !== 'offer') return;
+  const me = g; g.phase = 'ad'; shut(); const seen = await Ads.reward(); if (g !== me) return;
+  g.phase = 'offer';
+  if (seen) { Object.assign(g.core, g.safe); g.core.z = Math.min(g.core.z, C.pullExit - 0.5); g.broken--; g.undone++; sound.play('koto', { vol: 0.5 }); }
+  decline();
+};
 function letGo() { // 途中で離れた。その場に残る
   if (g.load.length) putDown();
   g.phase = 'sweep'; g.seated = true; g.tilt = 0; g.core.z = Math.min(g.core.z, C.pullExit - 0.5); sound.quiet(); sound.play('tap', { vol: 0.6 }); tell(T.sl);
@@ -338,7 +366,7 @@ async function finish(early = false) {
   const got = early ? 0 : 1 | (split ? 0 : 2) | (g.flinch ? 0 : 4) | (big >= C.coreGoal ? 8 : 0), before = flowers(); store.set('f.' + g.G.id, bits(g.G.id) | got);
   const now = flowers(), fresh = C.picks.map((p, i) => i).filter(i => C.picks[i].need > before && C.picks[i].need <= now), next = C.picks.find(p => p.need > now);
   $('score').innerHTML = [T.s1, T.s2, T.s3, T.s4].map((t, i) => `<li class="${got >> i & 1 ? 'on' : ''}" style="--i:${i}">${flower(got >> i & 1)}<span>${t}</span></li>`).join('');
-  $('gift').classList.toggle('new', !!fresh.length); $('gift').textContent = (record && best ? T.wr + ' ' + big + 'mm　' : '') + (fresh.length ? T.nw + fresh.map(i => T['k' + i]).join(lang === 'ja' || lang === 'zh-Hant' ? '・' : ', ') : next ? T.lf.replace('{n}', next.need - now) : `${T.pk} ${C.picks.length}/${C.picks.length}`);
+  $('gift').classList.toggle('new', !!fresh.length); $('gift').textContent = undos('　') + (record && best ? T.wr + ' ' + big + 'mm　' : '') + (fresh.length ? T.nw + fresh.map(i => T['k' + i]).join(lang === 'ja' || lang === 'zh-Hant' ? '・' : ', ') : next ? T.lf.replace('{n}', next.need - now) : `${T.pk} ${C.picks.length}/${C.picks.length}`);
   if (fresh.length) usePick(fresh.at(-1)); drawPicks();
   onward = !early && mode === 'guest'; $('next').textContent = onward ? T.nx : T.ag; $('again').hidden = !onward;
   if (onward) store.set('guest', (guest + 1) % C.guests.length);
@@ -346,12 +374,13 @@ async function finish(early = false) {
   if (fresh.length) setTimeout(() => { if (screen === 'result') [1, 4 / 3, 3 / 2, 2].forEach((r, i) => setTimeout(() => sound.play('koto', { vol: 0.5, rate: r }), i * 140)); }, 900);
 }
 let onward = false;
+const undos = end => g?.undone ? T.rc.replace('{n}', g.undone) + end : '';
 
 // ---------- 動かし続ける（絵だけの画面では、何も計算しない） ----------
 let last = 0, slow = 0, count = 0, shifted = '';
 function loop(now) {
   requestAnimationFrame(loop);
-  if (document.hidden || screen !== 'play' || !g) { last = now; return; }
+  if (document.hidden || screen !== 'play' || !g || g.paused) { last = now; return; }
   const raw = (now - last) / 1000; last = now;
   const dt = clamp(raw, 0.001, 0.05), t = now / 1000;
   step(dt);
@@ -384,12 +413,11 @@ const up = e => { if (e.pointerId !== activeId) return; activeId = null; pointer
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && activeId === null) pointer.on = false; });
 for (const n of ['contextmenu', 'touchstart', 'touchmove']) canvas.addEventListener(n, e => e.preventDefault(), { passive: false });
-addEventListener('pointerup', () => sound?.unlock()); // タイトルで最初に触れたときから曲を流す
+addEventListener('pointerup', () => { if (!g?.paused) sound?.unlock(); }); // タイトルで最初に触れたときから曲を流す
 
-let entering = false;
 async function begin() {
   if (entering) return;
-  entering = true; g = null; sound.unlock(); sound.play('furin', { vol: 0.4, pan: 0.6 });
+  entering = true; Ads.banner(false); const ad = Ads.inter(); if (ad) await ad; g = null; sound.unlock(); sound.play('furin', { vol: 0.4, pan: 0.6 });
   if (screen !== 'title') { $('shade').classList.add('on'); await wait(460); }
   try { await dress(guest); } catch (e) { entering = false; return fail(e); }
   $('who').textContent = mode === 'blind' ? T.bl : mode === 'puff' ? T.br : T['g' + C.guests[guest].n]; document.body.dataset.mode = mode; show('title'); void $('i-room').offsetWidth;
@@ -400,19 +428,37 @@ async function begin() {
   show('play'); resize(); newGame(); ear.setTool(0, -4, 0, 0); sound.music(mode === 'puff' ? C.volume.bgm * 0.45 : C.volume.bgmSearch); $('shade').classList.remove('on');
 }
 async function home() {
-  g = null; say(''); sound.quiet(); sound.sleep(0); sound.clear(1); sound.music(C.volume.bgm); const n = parseInt(store.get('guest'), 10); if (screen === 'result' && onward && n >= 0) guest = n;
+  if (entering) return;
+  if (screen !== 'modes') { entering = true; const ad = Ads.inter(); if (ad) await ad; entering = false; }
+  g = null; shut(); if (sound.opened) sound.ctx.resume(); say(''); sound.quiet(); sound.sleep(0); sound.clear(1); sound.music(C.volume.bgm); const n = parseInt(store.get('guest'), 10); if (screen === 'result' && onward && n >= 0) guest = n;
   try { await dress(guest); } catch {} show('title');
 }
 $('start').onclick = () => { mode = 'guest'; begin(); }; $('pick').onclick = () => { show('modes'); drawPicks(); }; $('puff').onclick = () => { mode = 'puff'; begin(); };
-$('coll').onclick = () => { drawPicks(); $('picks').showModal(); }; $('back').onclick = home; $('again').onclick = begin; $('home').onclick = home; $('quit').onclick = home;
+$('coll').onclick = () => { drawPicks(); $('picks').showModal(); }; $('back').onclick = home; $('again').onclick = begin; $('home').onclick = home; $('quit').onclick = pause;
 $('next').onclick = () => { if (entering) return; if (onward) guest = (guest + 1) % C.guests.length; onward = false; begin(); };
+// ---------- ひと休み ----------
+function pause() {
+  if (screen !== 'play' || entering || !g || g.paused || g.over || g.phase === 'ad') return;
+  g.paused = true; activeId = null; pointer.on = pointer.down = false; sound.quiet(); if (sound.opened) sound.ctx.suspend(); Ads.banner(true); $('pause').showModal();
+}
+let leaving = false;
+async function resume() { // ひと休みの画面が閉じたら、続きから
+  const me = g; if (!me?.paused) return;
+  if (leaving) { leaving = false; return home(); }
+  Ads.banner(false); const ad = Ads.inter(); if (ad) await ad;
+  if (sound.opened) sound.ctx.resume(); if (g === me) { me.paused = false; me.fresh = true; if (document.hidden) pause(); }
+}
+$('pause').onclose = resume;
+$('leave').onclick = () => { leaving = true; $('pause').close(); };
 $('how').onclick = () => { $('howto').showModal(); $('howto').scrollTop = 0; };
+$('howto').onclose = () => { Ads.inter(); }; // 遊び方からタイトルへ戻るとき
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 // ---------- シェア ----------
-const shareText = () => `${guest || mode !== 'guest' ? T.sg : T.sx} #techgym\n${C.url}`;
+const shareText = () => `${guest || mode !== 'guest' ? T.sg : T.sx}${undos('') && ` (${undos('')})`} #techgym\n${C.url}`;
 $('share').onclick = async () => {
+  if (plugin('Share')) { try { await plugin('Share').share({ text: shareText() }); } catch {} return; } // アプリでは Android の共有メニュー
   if (touchDevice && navigator.share) { try { await navigator.share({ text: shareText() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   $('sharetext').textContent = shareText(); $('copy').textContent = T.cp;
   $('tox').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText());
@@ -445,6 +491,12 @@ function fail(e) { console.error(e); $('shade').classList.remove('on'); show('lo
 })();
 document.addEventListener('visibilitychange', () => {
   if (!sound?.opened) return;
-  if (document.hidden) { activeId = null; pointer.on = pointer.down = false; sound.ctx.suspend(); } else sound.ctx.resume();
+  if (document.hidden) { pause(); activeId = null; pointer.on = pointer.down = false; sound.ctx.suspend(); } else if (!g?.paused && !Ads.showing) sound.ctx.resume();
 });
-if (params.has('debug')) window.__debug = { get g() { return g; }, get sound() { return sound; }, get ear() { return ear; }, get ratio() { return ratio; }, get guest() { return guest; }, get mode() { return mode; }, finish, say, C };
+// Android の戻るボタン：開いている画面を閉じる → 遊んでいればひと休み → 選ぶ画面ならタイトルへ → それ以外は終了
+plugin('App')?.addListener('backButton', () => {
+  const d = document.querySelector('dialog[open]');
+  if (d) d.close(); else if (entering || Ads.showing) return; else if (screen === 'play') pause(); else if (screen === 'modes') home(); else plugin('App').exitApp();
+});
+Ads.start(on => { if (!sound?.opened) return; if (on) { if (!document.hidden && !g?.paused) sound.ctx.resume(); } else sound.ctx.suspend(); }).then(about);
+if (params.has('debug')) window.__debug = { get g() { return g; }, get sound() { return sound; }, get ear() { return ear; }, get ratio() { return ratio; }, get guest() { return guest; }, get mode() { return mode; }, finish, say, C }; // @web-only
