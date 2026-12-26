@@ -6,14 +6,15 @@ export function pick(length = 7, style = {}) {
   const S = 16, pos = [], bend = [], col = [], idx = [], c = new THREE.Color(), base = new THREE.Color(style.color || '#bd8a45'), knot = new THREE.Color(style.node || '#8a5c28'), speck = new THREE.Color(style.speck || '#000');
   const zs = [0, 0.012, 0.03, 0.055, 0.085, 0.12, 0.16, 0.2, 0.25, 0.3, 0.36, 0.44, 0.55, 0.7, 0.9, 1.09, 1.11, 1.3, 1.5, 1.61, 1.8, 2, 2.3, 2.6, 2.98, 3.02, 3.06, 3.1, 3.14, 4, 5, 6, length];
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const long = z => z < 0.36 ? z * 2.6 : z < 1.5 ? 0.936 + (z - 0.36) * 0.495 : z; // さじを大きくした分、先のほうを長くする
   zs.forEach((z, i) => {
-    const spoon = 0.105 * Math.sqrt(Math.min(1, z / 0.085)) * (1 - 0.68 * smooth(0.13, 0.36, z)), node = z > 3 && z < 3.12 ? 1.14 : 1;
-    const w = (Math.max(0.01, spoon) + 0.026 * smooth(0.4, 1.4, z)) * node, h = (0.017 + 0.02 * smooth(0.2, 0.9, z) + 0.016 * smooth(1, 2.6, z)) * node;
-    const y = 0.2 * Math.sin(Math.min(1, z / 0.3) * Math.PI / 2), cup = 0.03 * (1 - smooth(0.05, 0.2, z)) ;
+    const spoon = 0.31 * Math.sqrt(1 - (1 - Math.min(1, z / 0.13)) ** 2) * (1 - 0.8 * smooth(0.14, 0.5, z)), node = z > 3 && z < 3.12 ? 1.14 : 1;
+    const w = (Math.max(0.01, spoon) + 0.05 * smooth(0.4, 1.4, z)) * node, h = (0.03 + 0.045 * smooth(0.2, 0.9, z) + 0.032 * smooth(1, 2.6, z)) * node;
+    const y = 0.34 * Math.sin(Math.min(1, z / 0.3) * Math.PI / 2), cup = 0.05 * (1 - smooth(0.05, 0.2, z)) ;
     for (let k = 0; k < S; k++) {
       const a = k / S * Math.PI * 2, x = Math.cos(a) * w;
-      const py = y + Math.sin(a) * h + cup * (x / 0.1) ** 2;
-      pos.push(x, py, z);
+      const py = y + Math.sin(a) * h + cup * (x / 0.3) ** 2;
+      pos.push(x, py, long(z));
       bend.push(0, 0.34 * smooth(0.15, 1.6, z) * (1 - smooth(1.6, 6, z)), 0); // 変形の量
       const grain = Math.sin(k * 5.3) * 0.028 + Math.sin(k * 11.7 + z * 2) * 0.016, dark = node > 1 ? -0.2 : 0;
 const band = style.bands && ((z > 1.1 && z < 1.6) || z > 3.9);
@@ -35,7 +36,7 @@ export function charm(kind) {
   const g = new THREE.Group(), ball = (r, color, x, y, z, sx = 1, sy = 1, sz = 1, shine = 30) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshPhongMaterial({ color, shininess: shine, specular: 0x886644 })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); };
   if (kind === 'bell') { ball(0.17, 0xd9a12c, 0, 0.28, 0, 1, 1, 1, 90); ball(0.177, 0x6a4510, 0, 0.28, 0, 1.0, 1.0, 0.08); ball(0.06, 0xb3261a, 0, 0.12, 0, 1.3, 0.8, 1.3); }
   if (kind === 'paw') { ball(0.2, 0xf3e6d2, 0, 0.16, 0, 1, 0.62, 1.1, 8); for (const x of [-0.12, 0, 0.12]) { ball(0.08, 0xf3e6d2, x, 0.2, -0.2 + Math.abs(x) * 0.3, 1, 0.8, 1, 8); ball(0.035, 0xd98a86, x, 0.265, -0.21 + Math.abs(x) * 0.3, 1, 0.5, 1, 8); } ball(0.085, 0xd98a86, 0, 0.27, 0.02, 1.15, 0.4, 0.9, 8); }
-  g.scale.setScalar(0.72); g.position.set(0, 0.06, 1.95); return g;
+  g.scale.setScalar(0.9); g.position.set(0, 0.24, 2.3); return g;
 }
 
 // 梵天。水鳥の羽毛のような、やわらかい玉の絵

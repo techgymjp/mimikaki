@@ -14,7 +14,7 @@ export class Ear {
     this.tool = new THREE.Group(); this.tool.scale.setScalar(1.15); this.scene.add(this.tool);
     this.stick = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 42, specular: 0x5a3a1c }));
     this.dark = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x0c0400, transparent: true, opacity: 0.3, depthWrite: false, fog: false })); // 壁に落ちる影
-    this.dark.position.set(-0.16, -0.13, -0.06); this.dark.renderOrder = -1; this.tool.add(this.dark, this.stick);
+    this.dark.position.set(-0.2, -0.17, -0.06); this.dark.renderOrder = -1; this.tool.add(this.dark, this.stick);
     const sprite = (map, size, o = {}) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, ...o })); s.scale.set(size, size, 1); return s; };
     this.blob = sprite(shadowTexture(), 0.8, { opacity: 0.6, fog: false }); this.blob.renderOrder = -2; this.scene.add(this.blob);
     this.heap = new THREE.Group(); this.plug = new THREE.Group(); this.bits = []; this.scene.add(this.heap, this.plug); this.flat = new THREE.PlaneGeometry(1, 1); this.mats = {};
@@ -65,7 +65,7 @@ export class Ear {
   // さじの上に積む。壁にもどったものは、置き直す
   carryAll(load, t) {
     const b = this.tool.position; load.forEach((p, i) => {
-      const m = p.mesh, r = 0.1 + 0.085 * Math.sqrt(i), a = i * 2.4 + 0.6; this.v.set(b.x + Math.cos(a) * r * 1.5, b.y + 0.12 + Math.sin(a) * r * 0.55 + i * 0.012, b.z + 0.05 + Math.sin(a) * r * 0.4);
+      const m = p.mesh, r = 0.13 + 0.09 * Math.sqrt(i), a = i * 2.4 + 0.6; this.v.set(b.x + Math.cos(a) * r * 1.5, b.y + 0.24 + Math.sin(a) * r * 0.55 + i * 0.012, b.z + 0.05 + Math.sin(a) * r * 0.4);
       if (p.at) p.at = ''; m.position.lerp(this.v, 0.35); m.lookAt(this.camera.position); m.rotateZ(p.rot + a); m.scale.setScalar(p.size * 0.86); m.children[0].renderOrder = 60 + i * 2; m.children[1].renderOrder = 61 + i * 2;
     });
     for (const p of this.list || []) if (p.at !== `${p.a},${p.z}` && !load.includes(p)) this.lay(p);
