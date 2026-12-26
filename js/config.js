@@ -37,5 +37,7 @@ export const CONFIG = {
   flinches: 3,          // 何回で「今日はここまで」か
 
   // --- 音量 ---
-  volume: { master: 0.85, sara: 0.34, kari: 0.75, pull: 0.5, fadeIn: 1.8 },
+  volume: { master: 0.85, sara: 0.34, kari: 0.75, pull: 0.5, fadeIn: 1.8,
+    bgm: 0.5,         // タイトルと結果の曲
+    bgmSearch: 0.07 } // 探している間の曲。かけらに近づくほど、さらに消えていく,
 };

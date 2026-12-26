@@ -1,5 +1,5 @@
 import { CONFIG as C } from './config.js';
-const NAMES = ['sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6'];
+const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Sound {
@@ -19,7 +19,7 @@ export class Sound {
   async load(progress) {
     let done = 0;
     await Promise.all(NAMES.map(async n => {
-      const r = await fetch(`sounds/${n}.wav`);
+      const r = await fetch(`sounds/${n}.${n === 'bgm' ? 'mp3' : 'wav'}`);
       if (!r.ok) throw new Error(n);
       const data = await r.arrayBuffer();
       this.buf[n] = await new Promise((ok, ng) => this.ctx.decodeAudioData(data, ok, ng));
@@ -27,6 +27,7 @@ export class Sound {
     }));
     this.sara = this.loop('sara');
     this.pullLoop = this.loop('pull');
+    this.bgm = this.loop('bgm'); this.bgm.g.value = C.volume.bgm;
   }
   loop(name) {
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
@@ -42,6 +43,7 @@ export class Sound {
     const g = this.master.gain, t = this.ctx.currentTime;
     g.setValueAtTime(0, t); g.linearRampToValueAtTime(C.volume.master, t + C.volume.fadeIn);
   }
+  music(v) { if (v !== this.bgmTo) { this.bgmTo = v; this.bgm.g.setTargetAtTime(v, this.ctx.currentTime, 0.5); } }
   play(name, { vol = 1, pan = 0, rate = 1, cut = 0 } = {}) {
     if (this.ctx.state !== 'running') return;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();

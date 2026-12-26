@@ -65,7 +65,7 @@ function buzz(p) { try { if (touchDevice) navigator.vibrate?.(p); } catch {} }
 
 function drawPaper(fresh = -1) {
   const shape = (seed, cx, r) => { let d = ''; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, k = r * (0.75 + 0.35 * Math.abs(Math.sin(seed * (i + 1) * 1.7))); d += (i ? 'L' : 'M') + (cx + Math.cos(a) * k).toFixed(1) + ' ' + (18 + Math.sin(a) * k * .8).toFixed(1); } return `<path d="${d}Z" fill="#b98545" stroke="#8a5c2a"/>`; };
-  $('paper').innerHTML = g.slots.map((s, i) => `<svg viewBox="0 0 36 36" class="${i === fresh ? 'new' : ''}">${s.left ? '<circle cx="18" cy="18" r="3" fill="#d9c39a"/>' : s.split ? shape(s.seed, 10, 7) + shape(s.seed + 3, 26, 7) : shape(s.seed, 18, 13)}</svg>`).join('');
+  $('paper').innerHTML = g.slots.map((s, i) => `<svg viewBox="0 0 36 36" class="${i === fresh ? 'new' : ''}">${s.left ? '<circle cx="18" cy="18" r="5" fill="none" stroke="#f3e6cc" stroke-width="2.5" opacity=".6"/>' : s.split ? shape(s.seed, 10, 7) + shape(s.seed + 3, 26, 7) : shape(s.seed, 18, 13)}</svg>`).join('');
 }
 
 function step(dt) {
@@ -92,7 +92,7 @@ function search(dt, at) {
   let best = null, dist = 99;
   for (const p of g.list) { const d = gap(p, g); if (d < dist) { dist = d; best = p; } }
   const n = clamp(1 - (dist - C.catchRadius * 0.5) / (C.hearRadius - C.catchRadius * 0.5), 0, 1), was = g.near > 0.45;
-  g.near = n;
+  g.near = n; sound.music(C.volume.bgmSearch * (1 - n));
   if (was !== n > 0.45 && !sayBusy()) say(hint());
   const move = clamp(g.speed / 0.3, 0, 1);
   sound.search(dt, { near: n, side: best ? clamp((best.a - g.a) * R / C.panWidth, -1, 1) : 0, tipPan: g.a / 0.95, move });
@@ -111,7 +111,7 @@ function search(dt, at) {
     if (best && dist < C.catchRadius) {
       g.held = best; g.list.splice(g.list.indexOf(best), 1); g.phase = 'pull';
       g.strain = 0; g.stall = -C.startGrace; g.near = 0; g.pullA = g.a;
-      ear.carry(best); sound.play('hook', { vol: 0.8 }); buzz(18); say(hint());
+      ear.carry(best); sound.music(0); sound.play('hook', { vol: 0.8 }); buzz(18); say(hint());
     } else sound.play('tap', { vol: 0.5, pan: g.a / 0.95 });
   }
 }
@@ -170,7 +170,7 @@ async function finish(early = false) {
   const w = $('words');
   w.textContent = early ? T.r4 : g.slots.some(s => s.split) ? T.r2 : T.r1;
   if (early) w.prepend(Object.assign(document.createElement('span'), { textContent: T.r3 }));
-  show('result'); $('shade').classList.remove('on'); sound.play('furin', { vol: 0.35, pan: 0.5 });
+  show('result'); sound.music(C.volume.bgm); $('shade').classList.remove('on'); sound.play('furin', { vol: 0.35, pan: 0.5 });
 }
 
 // ---------- 動かし続ける ----------
@@ -216,6 +216,7 @@ canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel
 canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && activeId === null) pointer.on = false; });
 for (const n of ['contextmenu', 'touchstart', 'touchmove']) canvas.addEventListener(n, e => e.preventDefault(), { passive: false });
 
+addEventListener('pointerup', () => sound?.unlock()); // タイトルで最初に触れたときから曲を流す
 async function begin() {
   if (entering) return;
   sound.unlock(); sound.play('furin', { vol: 0.4, pan: 0.6 });
@@ -223,7 +224,7 @@ async function begin() {
   await wait(1150); $('shade').classList.add('on'); await wait(480);
   entering = false; activeId = null; pointer.on = pointer.down = false; newGame(); show('play'); $('shade').classList.remove('on');
 }
-function home() { g = null; say(''); sound.quiet(); enter = 0; room.setItems(null); show('title'); }
+function home() { g = null; say(''); sound.quiet(); sound.music(C.volume.bgm); enter = 0; room.setItems(null); show('title'); }
 $('start').onclick = begin; $('again').onclick = begin; $('home').onclick = home; $('quit').onclick = home;
 $('how').onclick = () => $('howto').showModal();
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
