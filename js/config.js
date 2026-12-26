@@ -3,8 +3,16 @@
 export const CONFIG = {
   url: 'https://techgymjp.github.io/mimikaki/',
 
-  pieces: 3,            // かけらの数
-  minGap: 1.7,          // かけら同士の最低距離
+  // --- 客 --- kinds: flake=かけら powder=粉 big=大物 / chips=まぎらわしい木くずの数
+  // turn=寝返りの間隔（秒） / shy=身をすくめやすさ（1が普通）
+  guests: [
+    { id: 'granny', kinds: ['flake', 'flake', 'flake'], chips: 0, turn: 0, shy: 1 },
+    { id: 'carpenter', kinds: ['flake', 'powder', 'flake'], chips: 2, turn: 0, shy: 0.8 },
+    { id: 'young', kinds: ['powder', 'flake', 'big'], chips: 0, turn: 9, shy: 1 },
+    { id: 'oni', kinds: ['big', 'powder', 'big'], chips: 0, turn: 0, shy: 1.7 },
+  ],
+
+  minGap: 1.45,         // かけら同士の最低距離
   place: { angle: 0.7, near: -4.2, deep: -6.7 }, // 置く範囲（左右の角度、手前、奥）
 
   // --- 音の変わる距離 ---
@@ -21,6 +29,23 @@ export const CONFIG = {
   stillSpeed: 0.045,    // これより遅ければ「止めた」（H/秒）
   seatTime: 0.32,       // 止めてから当たるまで（秒）
   seatTimeMouse: 0.1,
+
+  // --- 粉をなでる ---
+  brushRadius: 0.75,    // この距離の中をなでると取れる
+  brushLength: 0.75,    // 全部でこれだけなでる（H）
+  brushMax: 0.75,       // これより速いと、なでたことにならない（H/秒）
+
+  // --- 大物をゆらす ---
+  rockWidth: 0.024,     // 片側へこれだけ動かすと1回（H）
+  rockTimes: 5,
+  rockMax: 0.55,        // これより速いと、1回分もどる（H/秒）
+
+  // --- 寝返り ---
+  turnWarn: 2.0,        // 前ぶれから寝返りまで（秒）
+  turnTime: 1.3,        // 寝返りの長さ。この間に動かすと身をすくめる
+
+  // --- 梵天 ---
+  puffTime: 10,
 
   // --- 引く速さの限度 ---
   pullLimit: 0.2,       // これを超えると割れ始める（H/秒）

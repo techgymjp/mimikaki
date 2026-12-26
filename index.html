@@ -20,6 +20,7 @@
 </head>
 <body data-screen="load">
 <main id="frame">
+  <div id="scene"><img id="i-room" alt=""><img id="i-ear" alt=""><img id="i-canal" alt=""><img id="i-result" alt=""><div id="items"></div></div>
   <canvas id="view"></canvas>
   <div id="shade"></div>
 
@@ -39,6 +40,8 @@
     </div>
   </section>
 
+  <p id="who"></p>
+
   <section class="screen" id="play">
     <button class="icon" id="quit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div id="paper"></div>
@@ -48,8 +51,8 @@
   <section class="screen" id="result">
     <h2 id="words"></h2>
     <div class="menu">
-      <button class="main" id="again" data-t="ag"></button>
-      <div class="row"><button id="share" data-t="sh"></button><button id="home" data-t="ti"></button></div>
+      <button class="main" id="next"></button>
+      <div class="row"><button id="again" data-t="ag"></button><button id="share" data-t="sh"></button><button id="home" data-t="ti"></button></div>
     </div>
   </section>
 
@@ -58,7 +61,7 @@
     <p data-t="goal"></p>
     <ol id="steps"></ol>
     <p data-t="a1"></p>
-    <ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
+    <ul><li data-t="kp"></li><li data-t="kb"></li><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
     <button class="main" data-close data-t="cl"></button>
   </dialog>
 

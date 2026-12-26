@@ -1,5 +1,5 @@
 import { CONFIG as C } from './config.js';
-const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6'];
+const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6', 'kona', 'gori', 'koku', 'mishi', 'fuwa', 'neiki', 'ngo'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Sound {
@@ -26,7 +26,7 @@ export class Sound {
       progress(++done / NAMES.length);
     }));
     this.sara = this.loop('sara');
-    this.pullLoop = this.loop('pull');
+    this.pullLoop = this.loop('pull'); this.kona = this.loop('kona'); this.fuwa = this.loop('fuwa'); this.neiki = this.loop('neiki');
     this.bgm = this.loop('bgm'); this.bgm.g.value = C.volume.bgm;
   }
   loop(name) {
@@ -53,21 +53,24 @@ export class Sound {
     node.connect(g).connect(p).connect(this.master); s.start();
   }
   // near: 0..1 近さ / side: かけらのある側 -1..1 / tipPan: 先の位置 / move: 0..1 動きの大きさ
-  search(dt, { near, side, tipPan, move }) {
+  search(dt, { near, side, tipPan, move, kind }) {
     const o = this.out, t = this.ctx.currentTime;
     o.sara = move * (1 - 0.8 * near) * C.volume.sara;
     o.kari = near; o.pan = side; o.pull = 0;
     this.sara.g.setTargetAtTime(o.sara, t, 0.04);
     this.sara.p.setTargetAtTime(tipPan * 0.6, t, 0.04);
     this.pullLoop.g.setTargetAtTime(0, t, 0.03);
+    // 粉は、しゅわしゅわと続く音。ほかは粒で鳴る
+    this.kona.g.setTargetAtTime(kind === 'powder' ? near * near * (0.12 + 0.5 * move) : 0, t, 0.05); this.kona.p.setTargetAtTime(side, t, 0.05);
+    if (kind === 'powder') { this.tick = 0; return; }
     if (near <= 0) { this.tick = 0; return; }
     // 近いほど、粒が多く、大きく、明るくなる。止まっていても、すぐ近くなら小さく鳴る
     this.tick += dt * near * (2.5 + 5 * near + 20 * move * (0.25 + near));
     if (this.tick >= 1) {
       this.tick = Math.random() * 0.35;
-      this.play('kari' + (1 + Math.floor(Math.random() * 6)), {
+      this.play(kind === 'chip' ? 'koku' : 'kari' + (1 + Math.floor(Math.random() * 6)), {
         vol: C.volume.kari * (0.12 + 0.88 * near * near) * (0.45 + 0.55 * move) * (0.75 + Math.random() * 0.25),
-        pan: side, rate: 0.85 + near * 0.25 + Math.random() * 0.1, cut: 1800 + near * near * 12000,
+        pan: side, rate: (kind === 'big' ? 0.62 : 0.85) + near * 0.25 + Math.random() * 0.1, cut: 1800 + near * near * 12000,
       });
     }
   }
@@ -75,14 +78,16 @@ export class Sound {
   pull(dt, { speed, strain, pan }) {
     const t = this.ctx.currentTime;
     this.out = { sara: 0, kari: 0, pan, pull: Math.min(1, speed) };
-    this.sara.g.setTargetAtTime(0, t, 0.03);
+    this.sara.g.setTargetAtTime(0, t, 0.03); this.kona.g.setTargetAtTime(0, t, 0.03);
     this.pullLoop.g.setTargetAtTime(C.volume.pull * Math.min(1, speed * 1.3), t, 0.04);
     this.pullLoop.p.setTargetAtTime(pan * 0.5, t, 0.04);
     this.pullLoop.s.playbackRate.setTargetAtTime(0.8 + Math.min(speed, 2) * 0.35 + strain * 0.4, t, 0.05);
   }
+  puff(move, pan) { const t = this.ctx.currentTime; this.fuwa.g.setTargetAtTime(0.06 + move * 0.5, t, 0.12); this.fuwa.p.setTargetAtTime(pan * 0.8, t, 0.08); }
+  sleep(v, rate = 1) { const t = this.ctx.currentTime; this.neiki.g.setTargetAtTime(v, t, 0.25); this.neiki.s.playbackRate.setTargetAtTime(rate, t, 0.2); }
   quiet() {
     const t = this.ctx.currentTime;
     this.out = { sara: 0, kari: 0, pan: 0, pull: 0 };
-    this.sara?.g.setTargetAtTime(0, t, 0.05); this.pullLoop?.g.setTargetAtTime(0, t, 0.05);
+    this.sara?.g.setTargetAtTime(0, t, 0.05); for (const l of [this.pullLoop, this.kona, this.fuwa]) l?.g.setTargetAtTime(0, t, 0.05);
   }
 }

@@ -1,12 +1,14 @@
 # 耳かき
 
-音だけを頼りに探して、そっとすくう、縦画面の3Dゲームです（段階1の試作）。
+音だけを頼りに探して、そっとすくう、縦画面の3Dゲームです。
 
 遊ぶ: https://techgymjp.github.io/mimikaki/
 
 - 組み立ては不要です。`main` に入れたものが、そのまま GitHub Pages で公開されます
 - 手元で動かす: `python3 -m http.server` を実行し、http://localhost:8000 を開く
-- 音の変わる距離、引く速さの限度、押す強さの限度: `js/config.js`
-- 文章と20言語の訳: `js/i18n.js`（`?lang=en` のように付けると、その言語で開く）
+- 音の変わる距離、引く速さの限度、押す強さの限度、客ごとの内容: `js/config.js`
+- 文章と20言語の訳: `js/i18n.js`、`js/i18n2.js`（`?lang=en` のように付けると、その言語で開く）
+- 客を選んで始める: `?guest=0`（おばあさん）、`1`（大工）、`2`（若旦那）、`3`（鬼）
 - 音の出どころ: `SOUNDS.md`
 - 3D表示: three.js 0.180.0（MITライセンス、`vendor/three-LICENSE.txt`）
+- 絵の出どころ: `IMAGES.md`

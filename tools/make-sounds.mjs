@@ -80,3 +80,24 @@ save('rustle', d, 0.5);
 d = buf(3.2); [[0, 1], [0.38, 0.45]].forEach(([t, a]) => [[2093, 0.7, 1], [2111, 0.6, 0.5], [4380, 0.35, 0.35], [6950, 0.16, 0.15]].forEach(([f, dur, amp]) => ring(d, t, { f, dur, amp: amp * a, attack: 0.002 })));
 for (let i = 0; i < 3200; i++) d[d.length - 1 - i] *= i / 3200;
 save('furin', d, 0.4);
+// しゅわ：粉。細かく乾いた粒だけの、軽い音。くり返し用
+d = buf(2.5); for (let i = 0; i < 900; i++) grain(d, rnd() * 2.5, { f: range(5200, 9500), q: 3, dur: range(0.0015, 0.004), amp: range(0.3, 1), attack: 0.0004, wrap: true });
+save('kona', d, 0.6);
+// ゴリッ：大物がゆるむ。低い胴鳴りつき
+d = buf(0.5); [[0.002, 0.7], [0.045, 1], [0.11, 0.8]].forEach(([t, a]) => { crack(d, t, a * 0.7, 0.45); ring(d, t, { f: 310, f2: 240, dur: 0.035, amp: a * 0.8, attack: 0.002 }); grain(d, t, { f: 900, q: 1.5, dur: 0.02, amp: a }); });
+save('gori', d, 0.85);
+// こつ：木くず。澄んだ木の音で、かけらと聞き分けられる
+d = buf(0.16); ring(d, 0.002, { f: 1180, f2: 1150, dur: 0.014, amp: 1 }); ring(d, 0.002, { f: 2760, dur: 0.007, amp: 0.4 }); grain(d, 0.002, { f: 3000, q: 1, dur: 0.002, amp: 0.4 });
+save('koku', d, 0.7);
+// みしっ：くびがしなる
+d = buf(0.5); for (let i = 0, t = 0.005; i < 9; i++) { ring(d, t, { f: 420 + i * 28, dur: 0.012, amp: 0.4 + i * 0.05 }); grain(d, t, { f: 1500 + i * 60, q: 4, dur: 0.006, amp: 0.5 }); t += 0.052 - i * 0.003; }
+save('mishi', d, 0.55);
+// ふわふわ：梵天。角のない、やわらかい音。くり返し用
+d = buf(4); for (let i = 0; i < 1500; i++) grain(d, rnd() * 4, { f: range(500, 2600), q: 0.8, dur: range(0.03, 0.07), amp: range(0.3, 1) * (0.65 + 0.35 * Math.sin(i / 1500 * Math.PI * 2 * 8)), attack: 0.03, wrap: true });
+save('fuwa', d, 0.6);
+// 寝息：吸って、吐いて。くり返し用
+d = buf(4); for (let i = 0; i < 1500; i++) { const t = rnd() * 4, a = t < 1.4 ? Math.sin(Math.PI * t / 1.4) * 0.6 : t > 1.8 && t < 3.6 ? Math.sin(Math.PI * (t - 1.8) / 1.8) : 0; if (a) grain(d, t, { f: t < 1.4 ? range(700, 1500) : range(350, 900), q: 1.1, dur: 0.03, amp: a * range(0.5, 1), attack: 0.02, wrap: true }); }
+save('neiki', d, 0.45);
+// んごっ：寝返りの前ぶれ
+d = buf(0.9); for (let i = 0; i < 26; i++) { const t = 0.02 + i * 0.026; ring(d, t, { f: 95, f2: 78, dur: 0.012, amp: Math.sin(Math.PI * i / 26), attack: 0.003 }); grain(d, t, { f: 520, q: 2, dur: 0.01, amp: Math.sin(Math.PI * i / 26) * 0.8, attack: 0.003 }); }
+save('ngo', d, 0.5);
