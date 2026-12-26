@@ -32,7 +32,7 @@ let renderer, sound, ear, screen = 'load', ratio, W = 1, H = 1;
 const show = s => { screen = s; document.body.dataset.screen = s; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function resize() {
-  const w = frame.clientWidth, h = frame.clientHeight;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   W = w; H = h; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); ear.resize(W / H);
 }
@@ -305,7 +305,7 @@ async function begin() {
   loadGuest((guest + 1) % C.guests.length).catch(() => {}); // 次の客の絵を、遊んでいる間に読んでおく
   await wait(1500); $('shade').classList.add('on'); await wait(480);
   entering = false; activeId = null; pointer.on = pointer.down = false; shifted = ''; $('i-canal').style.transform = '';
-  newGame(); ear.setTool(0, -4, 0, 0); show('play'); sound.music(C.volume.bgmSearch); $('shade').classList.remove('on');
+  show('play'); resize(); newGame(); ear.setTool(0, -4, 0, 0); sound.music(C.volume.bgmSearch); $('shade').classList.remove('on');
 }
 async function home() {
   g = null; say(''); sound.quiet(); sound.sleep(0); sound.music(C.volume.bgm); const n = parseInt(store.get('guest'), 10); if (screen === 'result' && onward && n >= 0) guest = n;
@@ -340,7 +340,7 @@ function fail(e) { console.error(e); $('shade').classList.remove('on'); show('lo
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: lite ? 'default' : 'high-performance', stencil: false });
     renderer.setClearColor(0, 0);
     ratio = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
-    ear = new Ear(); sound = new Sound(); resize(); new ResizeObserver(resize).observe(frame);
+    ear = new Ear(); sound = new Sound(); resize(); new ResizeObserver(resize).observe(canvas);
     let a = 0, b = 0; const bar = () => { $('bar').style.width = (a * 0.6 + b * 0.4) * 100 + '%'; };
     await Promise.all([sound.load(p => { a = p; bar(); }), dress(guest).then(() => { b += 0.6; bar(); }),
       ...FLAKES.map(async k => { const t = tex[k] = new THREE.Texture(await picture(`img/flake-${k}.webp`)); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; b += 0.4 / FLAKES.length; bar(); })]);

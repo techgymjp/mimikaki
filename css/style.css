@@ -47,16 +47,20 @@ small{font-size:13px;line-height:1.5;color:#f3e6cc;text-shadow:0 1px 4px #000}
 #result h2{font-size:clamp(26px,7vmin,36px);line-height:1.4;margin-top:4vh}
 #result h2 span{display:block;font-size:.65em}
 
-#play .icon{position:absolute;inset-inline-start:6px;top:calc(env(safe-area-inset-top) + 6px);width:46px;min-height:46px;padding:13px;border:0;background:transparent;opacity:.8}
+/* 遊んでいる間は、耳の中の絵に文字もボタンも重ねない。案内は、絵の外（下端の帯）にだけ出す */
+#frame{--strip:calc(env(safe-area-inset-bottom) + 52px)}
+[data-screen=play] #scene{left:0;width:100%;aspect-ratio:auto;transform:none;bottom:var(--strip)}
+[data-screen=play] #scene img{object-fit:cover}
+[data-screen=play] #view{height:calc(100% - var(--strip));bottom:auto}
+#play{inset:auto 0 0;height:var(--strip);padding:0 0 env(safe-area-inset-bottom);background:#0d0806;flex-direction:row;gap:4px}
+#play .icon{flex:none;width:48px;min-height:48px;padding:14px;border:0;background:transparent;opacity:.8}
 .icon svg{display:block;stroke:var(--paper);stroke-width:2;stroke-linecap:round}
-/* 遊んでいる間の表示は、かけらを探す範囲にかからない、いちばん上の1行だけに収める */
-#play{padding:0}
-#paper{direction:ltr;position:absolute;inset-inline-end:14px;top:calc(env(safe-area-inset-top) + 16px);display:flex;gap:4px;opacity:.9}
-#paper svg{width:22px;height:22px}
+#paper{direction:ltr;flex:none;display:flex;gap:2px;padding-inline:4px 12px}
+#paper svg{width:20px;height:20px}
 #paper .new{animation:drop .35s ease-in}
 @keyframes drop{from{transform:translateY(-20px) rotate(-50deg);opacity:0}}
-#say{word-break:auto-phrase;position:absolute;inset-inline:62px 98px;top:calc(env(safe-area-inset-top) + 12px);height:36px;display:grid;place-items:center;margin:0;font-size:14px;line-height:1.25;opacity:0;transition:opacity .3s;text-shadow:0 1px 3px #000}
-#say.on{opacity:.92}
+#say{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.25;opacity:0;transition:opacity .3s;word-break:auto-phrase}
+#say.on{opacity:1}
 
 dialog{border:0;border-radius:6px;background:var(--paper);color:var(--ink);width:min(92vw,440px);max-height:88dvh;overflow:auto;padding:24px 22px;overscroll-behavior:contain}
 dialog::backdrop{background:#0d0806cc}
