@@ -1,5 +1,5 @@
 import { CONFIG as C } from './config.js';
-const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6', 'kona', 'gori', 'koku', 'mishi', 'fuwa', 'neiki', 'ngo'];
+const NAMES = ['bgm', 'sara', 'pull', 'hook', 'crack', 'drop', 'tap', 'rustle', 'furin', 'kari1', 'kari2', 'kari3', 'kari4', 'kari5', 'kari6', 'kona', 'gori', 'koku', 'mishi', 'fuwa', 'neiki', 'ngo', 'goro', 'pata', 'koto', 'suzu'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Sound {
@@ -12,6 +12,7 @@ export class Sound {
     this.master = this.ctx.createGain();
     this.master.gain.value = 0;
     this.master.connect(limiter).connect(this.ctx.destination);
+    this.tone = { rate: 1, cut: 1 }; // 使っている耳かきの音色
     this.tick = 0;
     this.out = { sara: 0, kari: 0, pan: 0, pull: 0 }; // いま鳴らしている内容（確認用）
   }
@@ -26,7 +27,7 @@ export class Sound {
       progress(++done / NAMES.length);
     }));
     this.sara = this.loop('sara');
-    this.pullLoop = this.loop('pull'); this.kona = this.loop('kona'); this.fuwa = this.loop('fuwa'); this.neiki = this.loop('neiki');
+    this.pullLoop = this.loop('pull'); this.kona = this.loop('kona'); this.fuwa = this.loop('fuwa'); this.neiki = this.loop('neiki'); this.goro = this.loop('goro');
     this.bgm = this.loop('bgm'); this.bgm.g.value = C.volume.bgm;
   }
   loop(name) {
@@ -46,6 +47,7 @@ export class Sound {
   music(v) { if (v !== this.bgmTo) { this.bgmTo = v; this.bgm.g.setTargetAtTime(v, this.ctx.currentTime, 0.5); } }
   play(name, { vol = 1, pan = 0, rate = 1, cut = 0 } = {}) {
     if (this.ctx.state !== 'running') return;
+    if (/^(kari|hook|gori|tap)/.test(name)) { rate *= this.tone.rate; cut *= this.tone.cut; }
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
     s.buffer = this.buf[name]; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1);
     let node = s;
@@ -84,7 +86,8 @@ export class Sound {
     this.pullLoop.s.playbackRate.setTargetAtTime(0.8 + Math.min(speed, 2) * 0.35 + strain * 0.4, t, 0.05);
   }
   puff(move, pan) { const t = this.ctx.currentTime; this.fuwa.g.setTargetAtTime(0.06 + move * 0.5, t, 0.12); this.fuwa.p.setTargetAtTime(pan * 0.8, t, 0.08); }
-  sleep(v, rate = 1) { const t = this.ctx.currentTime; this.neiki.g.setTargetAtTime(v, t, 0.25); this.neiki.s.playbackRate.setTargetAtTime(rate, t, 0.2); }
+  purr(v) { this.goro.g.setTargetAtTime(v, this.ctx.currentTime, 0.12); }
+  sleep(v, rate = 1) { const t = this.ctx.currentTime; if (!v) this.purr(0); this.neiki.g.setTargetAtTime(v, t, 0.25); this.neiki.s.playbackRate.setTargetAtTime(rate, t, 0.2); }
   quiet() {
     const t = this.ctx.currentTime;
     this.out = { sara: 0, kari: 0, pan: 0, pull: 0 };

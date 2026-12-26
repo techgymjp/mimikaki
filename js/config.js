@@ -4,18 +4,34 @@ export const CONFIG = {
   url: 'https://techgymjp.github.io/mimikaki/',
 
   // --- 客 --- kinds: flake=かけら powder=粉 big=大物 / chips=まぎらわしい木くずの数
-  // turn=寝返りの間隔（秒） / shy=身をすくめやすさ（1が普通）
+  // turn=寝返りの間隔（秒） / purr=耳がぴくっと動く間隔（秒） / shy=身をすくめやすさ（1が普通） / n=名前の文の番号（i18nの g0〜）
   guests: [
-    { id: 'granny', kinds: ['flake', 'flake', 'flake'], chips: 0, turn: 0, shy: 1 },
-    { id: 'carpenter', kinds: ['flake', 'powder', 'flake'], chips: 2, turn: 0, shy: 0.8 },
-    { id: 'young', kinds: ['powder', 'flake', 'big'], chips: 0, turn: 9, shy: 1 },
-    { id: 'oni', kinds: ['big', 'powder', 'big'], chips: 0, turn: 0, shy: 1.7 },
+    { id: 'granny', n: 0, kinds: ['flake', 'flake', 'flake'], chips: 0, turn: 0, shy: 1 },
+    { id: 'carpenter', n: 1, kinds: ['flake', 'powder', 'flake'], chips: 2, turn: 0, shy: 0.8 },
+    { id: 'cat', n: 4, kinds: ['flake', 'powder', 'flake'], chips: 0, purr: 6.5, shy: 1.2 },
+    { id: 'young', n: 2, kinds: ['powder', 'flake', 'big'], chips: 0, turn: 9, shy: 1 },
+    { id: 'oni', n: 3, kinds: ['big', 'powder', 'big'], chips: 0, turn: 0, shy: 1.7 },
+  ],
+
+  blind: { id: 'blind', kinds: ['flake', 'powder', 'flake'], chips: 0, turn: 0, shy: 0.8 }, // 目を閉じて
+
+  // --- 集める耳かき --- need=届くまでの花の数（全部で18） / rate=音の高さ / cut=音の明るさ
+  picks: [
+    { need: 0, color: '#bd8a45', node: '#8a5c28', rate: 1, cut: 1 },
+    { need: 2, color: '#5a2f1a', node: '#2e160c', rate: 0.9, cut: 0.8, shine: 80 },
+    { need: 4, color: '#c79a58', node: '#7a5128', rate: 1.05, cut: 1.1, speck: '#4a2a14' },
+    { need: 7, color: '#b3261a', node: '#7c140d', rate: 0.96, cut: 0.7, shine: 120 },
+    { need: 10, color: '#c08f4c', node: '#8a5c28', rate: 1, cut: 1, deco: 'bell' },
+    { need: 13, color: '#b9bcc0', node: '#85888e', rate: 1.22, cut: 1.7, shine: 160 },
+    { need: 16, color: '#1d1714', node: '#d9a636', rate: 0.86, cut: 0.9, shine: 140, bands: true },
+    { need: 18, color: '#cfa36a', node: '#8a5c28', rate: 1.1, cut: 0.75, deco: 'paw' },
   ],
 
   minGap: 1.45,         // かけら同士の最低距離
   place: { angle: 0.7, near: -4.2, deep: -6.7 }, // 置く範囲（左右の角度、手前、奥）
 
   // --- 音の変わる距離 ---
+  hearFirst: 3,         // 初めてのかけら1つだけは、遠くからでも聞こえる
   hearRadius: 1.9,      // この距離から「カリカリ」が混じり始める
   catchRadius: 0.45,    // この距離なら、さじが掛かる
   panWidth: 0.9,        // 左右にこれだけずれると、音が完全に片側へ寄る
@@ -43,6 +59,13 @@ export const CONFIG = {
   // --- 寝返り ---
   turnWarn: 2.0,        // 前ぶれから寝返りまで（秒）
   turnTime: 1.3,        // 寝返りの長さ。この間に動かすと身をすくめる
+
+  // --- 三毛猫の耳 ---
+  purrWarn: 1.6,        // ゴロゴロが止まってから、耳が動くまで（秒）
+  purrTime: 0.7,        // 動いている長さ。この間に動かすと驚かせる
+  purrShift: 0.7,       // 残りのかけらがずれる大きさ
+
+  lostTime: 7,          // 見つからないまま、これだけたつと、やり方をもう一度出す（秒）
 
   // --- 梵天 ---
   puffTime: 10,

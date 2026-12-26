@@ -14,6 +14,7 @@ G = {
  'carpenter': dict(w={'macrodetails/asian-male-young': .45, 'macrodetails/asian-male-old': .55, 'macrodetails/universal-male-young-averagemuscle-averageweight': .45, 'macrodetails/universal-male-old-averagemuscle-averageweight': .55, U + 'mouth-corner-puller': .3}, skin=(.45, .235, .135), hair=(.022, .018, .016), wrinkle=.55, cloth=((.025, .04, .075), (.09, .12, .18)), style='short', brow=1, band=True, beard=True),
  'young': dict(w={'macrodetails/asian-male-young': 1, 'macrodetails/universal-male-young-averagemuscle-averageweight': 1, U + 'mouth-corner-puller': .15}, skin=(.62, .385, .265), hair=(.012, .010, .010), wrinkle=.08, cloth=((.10, .15, .12), (.32, .38, .28)), style='topknot', brow=1),
  'oni': dict(w={'macrodetails/asian-male-old': .5, 'macrodetails/asian-male-young': .5, 'macrodetails/universal-male-old-averagemuscle-averageweight': .5, 'macrodetails/universal-male-young-averagemuscle-averageweight': .5, 'ears/l-ear-scale-incr': 1, 'ears/l-ear-shape-pointed': 1, 'ears/r-ear-scale-incr': 1, 'ears/r-ear-shape-pointed': 1, U + 'mouth-corner-puller': .5}, skin=(.42, .075, .045), hair=(.20, .10, .05), wrinkle=.6, cloth=((.42, .27, .06), (.03, .02, .015)), style='wild', brow=1.6, horns=True),
+ 'cat': dict(w={}, style='', hair=(.5, .5, .5)),
 }[guest]
 G['w'].update(SLEEP)
 
@@ -113,80 +114,81 @@ def drape(o, colliders, frames=45, stiff=8, mass=.35, thick=.05):
     finish()
 
 # ---------- 人体 ----------
-V, F, g = [], [], ''
-for l in open(D + '3dobjs/base.obj'):
-    if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
-    elif l.startswith('g '): g = l.split()[1]
-    elif l.startswith('f ') and g == 'body': F.append([int(p.split('/')[0]) - 1 for p in l.split()[1:]])
-V = np.array(V)
-for n, k in G['w'].items():
-    for l in open(D + 'targets/' + n + '.target'):
-        a = l.split()
-        if len(a) == 4 and a[0][0] != '#': V[int(a[0])] += k * np.array([float(x) for x in a[1:4]])
-top = V[sorted({i for f in F for i in f})][:, 1].max()
-# 耳を基準に、頭の大きさと位置をそろえる
-body_v = {i for f in F for i in f}
-earv = set()
-for sd in 'lr':  # 耳を大きくする変形で、よく動く点 = 耳そのもの
-    d = {int(a[0]): sum(float(x) ** 2 for x in a[1:]) ** .5 for a in (l.split() for l in open(D + f'targets/ears/{sd}-ear-scale-incr.target')) if len(a) == 4 and a[0][0] != '#'}
-    hi = max(d.values()); earv |= {i for i, v in d.items() if v > hi * .22 and i in body_v}
-el = [i for i in earv if V[i][0] > 0]; tip = max(el, key=lambda i: V[i][0]); K = 1.45
-V = (V - np.array([0, V[tip][1] - .06, V[tip][2] - .02])) * K
-# 腕を体に沿って下ろす
-for sd in (-1, 1):
-    for i in range(len(V)):
-        x, y, z = V[i]
-        if x * sd > 1.5 and y < -1:
-            t = min(1, (x * sd - 1.5) / 1.1); a = t * t * (3 - 2 * t) * math.radians(42); dx, dy = x * sd - 1.75, y + 1.75
-            V[i][0] = sd * (1.75 + dx * math.cos(a) + dy * math.sin(a)); V[i][1] = -1.75 + dy * math.cos(a) - dx * math.sin(a)
-# 横に寝かせる: 立った姿勢の (右, 上, 前) → (x, y, z)
-def lie(p): x, y, z = p; q = Vector((-y, -z, x)); return Matrix.Rotation(math.radians(TILT), 3, 'X') @ q
-TILT = 2  # 顔を少し上へ向ける
-W = np.array([lie(p) for p in V])
-def part(keep):
-    fs = [f for f in F if all(keep(V[i]) for i in f)]; us = sorted({i for f in fs for i in f}); m = {o: i for i, o in enumerate(us)}
-    return us, [[m[i] for i in f][::-1] if False else [m[i] for i in f] for f in fs]
-sk = Mat('skin').set(Roughness=.52, Specular_IOR_Level=.35, Subsurface_Weight=.22, Subsurface_Scale=.09)
-sk.b.inputs['Subsurface Radius'].default_value = (1, .35, .18)
-c0 = sk.co(); s = G['skin']; wr = G['wrinkle']
-col = sk.mix(sk.ramp(sk.noise(c0, 2.2, 6), (.35, (0, 0, 0)), (.68, (1, 1, 1))), tuple(a * .84 for a in s), (min(1, s[0] * 1.10), s[1] * 1.04, s[2] * 1.02))
-red = sk.ramp(sk.noise(c0, 11, 5, .7), (.52, (0, 0, 0)), (.75, (.5, .5, .5))); col = sk.mix(red, col, (s[0] * .95, s[1] * .72, s[2] * .66))
-if wr > .4: col = sk.mix(sk.ramp(sk.noise(c0, 5.5, 2), (.68, (0, 0, 0)), (.76, (.42, .42, .42))), col, (s[0] * .55, s[1] * .45, s[2] * .4))
-sk.color(col)
-vo = sk.n('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 42; sk.l(c0, vo.inputs['Vector'])
-b = sk.bump(vo.outputs[0], .10, .012)
-b = sk.bump(sk.noise(sk.co((9, 2.2, 2.6)), 1.5, 5, .65), .17 * wr + .02, .05, b); sk.bump(sk.noise(c0, 26, 8, .7), .22, .02, b)
-us, fs = part(lambda p: p[1] > -2.7 and abs(p[0]) < 1.9)
-body = obj('skin', W[us], fs, sk, sub=2 if view == 'room' else 3)
-bvh = BVHTree.FromPolygons([tuple(p) for p in W[us]], fs)
+if guest != 'cat':
+    V, F, g = [], [], ''
+    for l in open(D + '3dobjs/base.obj'):
+        if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
+        elif l.startswith('g '): g = l.split()[1]
+        elif l.startswith('f ') and g == 'body': F.append([int(p.split('/')[0]) - 1 for p in l.split()[1:]])
+    V = np.array(V)
+    for n, k in G['w'].items():
+        for l in open(D + 'targets/' + n + '.target'):
+            a = l.split()
+            if len(a) == 4 and a[0][0] != '#': V[int(a[0])] += k * np.array([float(x) for x in a[1:4]])
+    top = V[sorted({i for f in F for i in f})][:, 1].max()
+    # 耳を基準に、頭の大きさと位置をそろえる
+    body_v = {i for f in F for i in f}
+    earv = set()
+    for sd in 'lr':  # 耳を大きくする変形で、よく動く点 = 耳そのもの
+        d = {int(a[0]): sum(float(x) ** 2 for x in a[1:]) ** .5 for a in (l.split() for l in open(D + f'targets/ears/{sd}-ear-scale-incr.target')) if len(a) == 4 and a[0][0] != '#'}
+        hi = max(d.values()); earv |= {i for i, v in d.items() if v > hi * .22 and i in body_v}
+    el = [i for i in earv if V[i][0] > 0]; tip = max(el, key=lambda i: V[i][0]); K = 1.45
+    V = (V - np.array([0, V[tip][1] - .06, V[tip][2] - .02])) * K
+    # 腕を体に沿って下ろす
+    for sd in (-1, 1):
+        for i in range(len(V)):
+            x, y, z = V[i]
+            if x * sd > 1.5 and y < -1:
+                t = min(1, (x * sd - 1.5) / 1.1); a = t * t * (3 - 2 * t) * math.radians(42); dx, dy = x * sd - 1.75, y + 1.75
+                V[i][0] = sd * (1.75 + dx * math.cos(a) + dy * math.sin(a)); V[i][1] = -1.75 + dy * math.cos(a) - dx * math.sin(a)
+    # 横に寝かせる: 立った姿勢の (右, 上, 前) → (x, y, z)
+    def lie(p): x, y, z = p; q = Vector((-y, -z, x)); return Matrix.Rotation(math.radians(TILT), 3, 'X') @ q
+    TILT = 2  # 顔を少し上へ向ける
+    W = np.array([lie(p) for p in V])
+    def part(keep):
+        fs = [f for f in F if all(keep(V[i]) for i in f)]; us = sorted({i for f in fs for i in f}); m = {o: i for i, o in enumerate(us)}
+        return us, [[m[i] for i in f][::-1] if False else [m[i] for i in f] for f in fs]
+    sk = Mat('skin').set(Roughness=.52, Specular_IOR_Level=.35, Subsurface_Weight=.22, Subsurface_Scale=.09)
+    sk.b.inputs['Subsurface Radius'].default_value = (1, .35, .18)
+    c0 = sk.co(); s = G['skin']; wr = G['wrinkle']
+    col = sk.mix(sk.ramp(sk.noise(c0, 2.2, 6), (.35, (0, 0, 0)), (.68, (1, 1, 1))), tuple(a * .84 for a in s), (min(1, s[0] * 1.10), s[1] * 1.04, s[2] * 1.02))
+    red = sk.ramp(sk.noise(c0, 11, 5, .7), (.52, (0, 0, 0)), (.75, (.5, .5, .5))); col = sk.mix(red, col, (s[0] * .95, s[1] * .72, s[2] * .66))
+    if wr > .4: col = sk.mix(sk.ramp(sk.noise(c0, 5.5, 2), (.68, (0, 0, 0)), (.76, (.42, .42, .42))), col, (s[0] * .55, s[1] * .45, s[2] * .4))
+    sk.color(col)
+    vo = sk.n('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 42; sk.l(c0, vo.inputs['Vector'])
+    b = sk.bump(vo.outputs[0], .10, .012)
+    b = sk.bump(sk.noise(sk.co((9, 2.2, 2.6)), 1.5, 5, .65), .17 * wr + .02, .05, b); sk.bump(sk.noise(c0, 26, 8, .7), .22, .02, b)
+    us, fs = part(lambda p: p[1] > -2.7 and abs(p[0]) < 1.9)
+    body = obj('skin', W[us], fs, sk, sub=2 if view == 'room' else 3)
+    bvh = BVHTree.FromPolygons([tuple(p) for p in W[us]], fs)
 
-# 着物。体の面を少しふくらませて布にする
-kind = {'granny': 'dots', 'carpenter': 'plain', 'young': 'stripe', 'oni': 'tiger'}[guest]
-km = fabric('kimono', *G['cloth'], kind=kind)
-def collar(p, up=0): return -1.12 + up - .62 * max(0, min(1, (p[2] - .1) / .8)) * max(0, 1 - abs(p[0]) / .9)
-def neckline(p, up=0): return p[1] < collar(p, up) and p[0] > -2.2  # 襟は首元まで。腕は掛け布の下なので省く
-def garment(up, low):
-    us, fs = part(lambda p: neckline(p, up) and p[1] > low)
-    n = {}
-    for f in fs:
-        for a, b_ in zip(f, f[1:] + f[:1]): n[frozenset((a, b_))] = n.get(frozenset((a, b_)), 0) + 1
-    P = V[us].copy(); full = BVHTree.FromPolygons([tuple(p) for p in V], F)
-    for e in [e for e, c in n.items() if c == 1]:   # 襟の縁を、なめらかな線にそろえる
-        for i in e:
-            if P[i][1] > collar(P[i], up) - .45 and abs(P[i][0]) < 1.6:
-                q = P[i].copy(); q[1] = collar(q, up); P[i] = full.find_nearest(Vector(q))[0]
-    return us, fs, np.array([lie(p) for p in P])
-us2, fs2, P2 = garment(0, -9)
-gm = obj('garment', P2, fs2, km, sub=2); u = gm.data.uv_layers.new(name='UVMap')
-for l in gm.data.loops: p = V[us2[l.vertex_index]]; u.data[l.index].uv = (p[0] / 5 + p[2] / 9, p[1] / 5)
-m = gm.modifiers.new('d', 'DISPLACE'); m.strength = .13; m.mid_level = 0
-m = gm.modifiers.new('so', 'SOLIDIFY'); m.thickness = .07; m.offset = 1
-us3, fs3, P3 = garment(.15, -2.6)
-eri = obj('eri', P3, fs3, fabric('eri', (.74, .70, .62), kind='obj', thread=30), sub=2)
-m = eri.modifiers.new('d', 'DISPLACE'); m.strength = .07; m.mid_level = 0
-m = eri.modifiers.new('so', 'SOLIDIFY'); m.thickness = .05; m.offset = 1
+    # 着物。体の面を少しふくらませて布にする
+    kind = {'granny': 'dots', 'carpenter': 'plain', 'young': 'stripe', 'oni': 'tiger'}[guest]
+    km = fabric('kimono', *G['cloth'], kind=kind)
+    def collar(p, up=0): return -1.12 + up - .62 * max(0, min(1, (p[2] - .1) / .8)) * max(0, 1 - abs(p[0]) / .9)
+    def neckline(p, up=0): return p[1] < collar(p, up) and p[0] > -2.2  # 襟は首元まで。腕は掛け布の下なので省く
+    def garment(up, low):
+        us, fs = part(lambda p: neckline(p, up) and p[1] > low)
+        n = {}
+        for f in fs:
+            for a, b_ in zip(f, f[1:] + f[:1]): n[frozenset((a, b_))] = n.get(frozenset((a, b_)), 0) + 1
+        P = V[us].copy(); full = BVHTree.FromPolygons([tuple(p) for p in V], F)
+        for e in [e for e, c in n.items() if c == 1]:   # 襟の縁を、なめらかな線にそろえる
+            for i in e:
+                if P[i][1] > collar(P[i], up) - .45 and abs(P[i][0]) < 1.6:
+                    q = P[i].copy(); q[1] = collar(q, up); P[i] = full.find_nearest(Vector(q))[0]
+        return us, fs, np.array([lie(p) for p in P])
+    us2, fs2, P2 = garment(0, -9)
+    gm = obj('garment', P2, fs2, km, sub=2); u = gm.data.uv_layers.new(name='UVMap')
+    for l in gm.data.loops: p = V[us2[l.vertex_index]]; u.data[l.index].uv = (p[0] / 5 + p[2] / 9, p[1] / 5)
+    m = gm.modifiers.new('d', 'DISPLACE'); m.strength = .13; m.mid_level = 0
+    m = gm.modifiers.new('so', 'SOLIDIFY'); m.thickness = .07; m.offset = 1
+    us3, fs3, P3 = garment(.15, -2.6)
+    eri = obj('eri', P3, fs3, fabric('eri', (.74, .70, .62), kind='obj', thread=30), sub=2)
+    m = eri.modifiers.new('d', 'DISPLACE'); m.strength = .07; m.mid_level = 0
+    m = eri.modifiers.new('so', 'SOLIDIFY'); m.thickness = .05; m.offset = 1
 
-# 上から掛けた布（体の上に落として、しわを作る）
+    # 上から掛けた布（体の上に落として、しわを作る）
 floor_z = -2.75
 def tube(name, path, r, mat):
     v, f, S = [], [], 20
@@ -198,19 +200,21 @@ def tube(name, path, r, mat):
     return obj(name, v, f, mat)
 hid = tube('torso', [(2.35, .25, -.3), (2.7, .25, .2), (3.4, .3, .5), (4.6, .3, .2), (6, .35, -.35), (8, .4, -.5), (10, .5, -.8), (15, .3, -1.3)], [.5, 1.5, 2.15, 2.1, 1.7, 1.7, 1.5, 1.0], None); hid.hide_render = True
 fl = box('floorcol', (0, 0, floor_z - .5), (60, 60, 1), None, 0); fl.hide_render = True
-cover = grid('cover', 2.2, 13.6, -6.6, 6.0, 116, 124, lambda x, y: 2.9 + .05 * noise.noise((x, y, 0)), fabric('cover', *{'granny': ((.09, .12, .22), (.5, .52, .5)), 'carpenter': ((.10, .08, .065), None), 'young': ((.27, .10, .055), None), 'oni': ((.05, .05, .055), None)}[guest], kind='dots' if guest == 'granny' else 'plain'))
-drape(cover, [hid, fl], 55, 1.2)
+if guest != 'cat':
+    cover = grid('cover', 2.2, 13.6, -6.6, 6.0, 116, 124, lambda x, y: 2.9 + .05 * noise.noise((x, y, 0)), fabric('cover', *{'granny': ((.09, .12, .22), (.5, .52, .5)), 'carpenter': ((.10, .08, .065), None), 'young': ((.27, .10, .055), None), 'oni': ((.05, .05, .055), None)}[guest], kind='dots' if guest == 'granny' else 'plain'))
+    drape(cover, [hid, fl], 55, 1.2)
 
 # 職人の膝（藍の前掛け）と、頭の下の手ぬぐい
 kn = [tube('k', [(x * .8, -5.5, -1.95), (x * .85, -3, -1.9), (x, 0, -1.95), (x * 1.05, 3, -2.0), (x * 1.0, 4.6, -2.1), (x, 5.1, -2.25)], [1.15, 1.2, 1.2, 1.15, 1.0, .5], None) for x in (-1.45, 1.4)]
 for k in kn: k.hide_render = True
 apron = grid('apron', -4.4, 4.2, -6.5, 6.3, 96, 130, lambda x, y: -.55 + .04 * noise.noise((x * 1.3, y, 3)), fabric('indigo', (.022, .045, .095), kind='plain', thread=45))
 drape(apron, kn + [fl], 48, .5)
-low = min(p[2] for p in W[us] if p[0] < 1.3); top_z = max((apron.matrix_world @ v.co).z for v in apron.data.vertices)
+top_z = max((apron.matrix_world @ v.co).z for v in apron.data.vertices)
 towel = grid('towel', -2.3, 1.95, -2.2, 1.9, 70, 66, lambda x, y: top_z + .12, fabric('towel', (.70, .66, .58), (.10, .17, .30), kind='stripe', thread=70)); drape(towel, [apron], 36, 1, thick=.03)
-lift = top_z + .05 - low
-for o in (body, gm, eri): o.location.z = lift - .10
-OFF = Vector((0, 0, lift - .10))
+if guest != 'cat':
+    low = min(p[2] for p in W[us] if p[0] < 1.3); lift = top_z + .05 - low
+    for o in (body, gm, eri): o.location.z = lift - .10
+    OFF = Vector((0, 0, lift - .10))
 
 # ---------- 髪 ----------
 def strands(name, S, mat, r0):
@@ -223,64 +227,68 @@ for i in hb.inputs:
     if i.name in ('Random Color', 'Random', 'Random Roughness') and i.type == 'VALUE' and i.name != 'Random': i.default_value = .6
 
 t.links.new(hb.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0])
-tris = []; bald = G['style'] == 'topknot'
-def scalp(p, soft=0):  # 髪の生え際（x:横 y:上 z:前。耳が原点の高さ）
-    x, y, z = abs(p[0]), p[1], p[2]
-    line = np.interp(z, [-.45, -.30, -.12, .10, .16, .36, .42, .75, 1.1, 1.4], [-.85, -.70, .42, .42, .02, .02, .42, .88, 1.0, 1.0])
-    if soft: line += .05 * noise.noise(Vector(p) * 6) + abs(random.gauss(0, .045))  # 生え際は、ばらつかせる
-    return y > line - (0 if soft else .22) and not (x > 1.0 and -.3 < z < .3 and y < .45)
-hv = [f for f in F if all(scalp(V[i]) and i not in earv and math.dist(V[i], (np.sign(V[i][0]) * V[tip][0], 0, .1)) > .62 for i in f)]
-for f in hv:
-    for a, b_, c_ in ((f[0], f[1], f[2]), (f[0], f[2], f[-1])): tris.append((V[a], V[b_], V[c_]))
-tris = np.array(tris); area = np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) * np.where(np.abs(tris[:, 0, 0]) > .55, 2.6, 1)
-FE = [f for f in F if not any(i in earv for i in f)]  # 髪は耳をよけて流す
-stand = BVHTree.FromPolygons([tuple(p) for p in V[sorted({i for f in F for i in f})]] if False else [tuple(p) for p in V], FE)
-def roots(n):
-    i = np.random.choice(len(tris), n, p=area / area.sum()); a, b_ = np.random.rand(2, n); sw = a + b_ > 1; a[sw], b_[sw] = 1 - a[sw], 1 - b_[sw]
-    q = tris[i]; r = q[:, 0] + (q[:, 1] - q[:, 0]) * a[:, None] + (q[:, 2] - q[:, 0]) * b_[:, None]; return [p for p in r if scalp(p, 1)]
-def world(ps): return [tuple(lie(p) + OFF) for p in ps]
-def comb(p, target, n, lift_, wob=.02):  # 頭の丸みに沿って target へとかす
-    r = []; ph = random.random() * 6; k0 = random.uniform(.6, 1.3); cl = noise.noise(Vector(p) * 5)
-    for i in range(n):
-        t = i / (n - 1); q = Vector(p).lerp(Vector(target), t); loc, nor, _, _ = stand.find_nearest(q)
-        q = loc + nor * (.012 + lift_ * k0 * math.sin(min(1, t * 1.15) * math.pi * .62)); q += Vector((math.sin(t * 7 + ph), math.cos(t * 6 + ph), 0)) * wob * t * .5 + nor * cl * .05 * math.sin(t * math.pi); r.append(q)
-    return r
-NS = 1 if view == 'room' else 1.6
-H = []
-if G['style'] in ('bun', 'topknot'):
-    knot = Vector((0, 1.42, -.78)) if G['style'] == 'bun' else Vector((0, 1.62, -.35)); 
-    for p in roots(int(46000 * NS)):
-        if G['style'] == 'topknot' and abs(p[0]) < .42 and p[2] > -.35 and p[1] > .5 and False: continue
-        H.append(comb(p, knot + Vector((random.gauss(0, .07), random.gauss(0, .07), random.gauss(0, .05))), 14, .10))
-    R = .50 if G['style'] == 'bun' else .17; ax = (knot - Vector((0, .1, 0))).normalized()
-    for i in range(int(9000 * NS)):  # 結った髷
-        th = random.random() * 6.283; r = R * (.50 + .5 * random.random() ** .4); z0 = random.uniform(-1, 1); L = random.uniform(1.6, 3.2); st = []
-        for k in range(14):
-            a = th + L * k / 13; zz = max(-1, min(1, z0 + .35 * math.sin(a))); rr = (R * .42 + R * .55 * math.sqrt(max(0, 1 - zz * zz)) * (.85 + .15 * r / R)) * (1 + .07 * math.sin(zz * 9 + a * 1.5 + 2 * noise.noise((zz * 3, a, 0))))
-            e1 = ax.cross(Vector((1, 0, 0))).normalized(); e2 = ax.cross(e1)
-            st.append(knot + ax * (.20 + zz * R * .5) + (e1 * math.cos(a) + e2 * math.sin(a)) * rr)
-        H.append(st)
-else:
-    wild = G['style'] == 'wild'
-    for p in roots(int((24000 if wild else 30000) * NS)):
-        L = random.uniform(.5, 1.0) if wild else random.uniform(.14, .26); loc, nor, _, _ = stand.find_nearest(Vector(p)); d = Vector((0, -.35, -.9)); d = (d - nor * d.dot(nor)).normalized(); cv = noise.noise_vector(Vector(p) * 2.6); st = []; q = Vector(p); 
-        for k in range(14):
-            st.append(q.copy()); t = k / 13; v = (nor * (.75 - t * .6) + d * (.5 + t) + cv * (1.1 if wild else .35)).normalized(); q = q + v * L / 13
-        H.append(st)
-strands('hair', [world(s) for s in H], hm, .0036 if view != 'ear' else .003)
-# 眉（目のすぐ上）
-BROW = .36
-B = []
-for i in range(int(420 * G['brow'])):
-    sd = random.choice((-1, 1)); t = random.random(); x = .22 + t * .52; loc, nor, _, _ = stand.find_nearest(Vector((sd * x, BROW + .09 * math.sin(t * 2.6) + random.gauss(0, .02), 1.7)))
-    d = (Vector((sd, .25 - t * .7, 0))).normalized(); B.append([loc + (d * k / 13 + nor * .3 * math.sin(k / 13 * 1.4)) * .13 for k in range(14)])
-if G.get('beard'):
-    for i in range(3600):
-        a = random.uniform(-1.25, 1.25); y = random.uniform(-1.35, -.45); loc, nor, _, _ = stand.find_nearest(Vector((math.sin(a) * 1.2, y, math.cos(a) * 1.5 + .2)))
-        if loc.z > .30 and (loc.y < -.98 or abs(loc.x) > .50) and loc.y > -1.4: B.append([loc + (nor + Vector((0, -.8, 0))) * .05 * k / 13 for k in range(14)])
-bm = hm.copy(); [setattr(n.inputs['Color'], 'default_value', (*[a * .45 for a in G['hair']], 1)) for n in bm.node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED']
-strands('brow', [world(s) for s in B], bm, .0055 if guest == 'granny' else .0038)
+if guest != 'cat':
+    tris = []; bald = G['style'] == 'topknot'
+    def scalp(p, soft=0):  # 髪の生え際（x:横 y:上 z:前。耳が原点の高さ）
+        x, y, z = abs(p[0]), p[1], p[2]
+        line = np.interp(z, [-.45, -.30, -.12, .10, .16, .36, .42, .75, 1.1, 1.4], [-.85, -.70, .42, .42, .02, .02, .42, .88, 1.0, 1.0])
+        if soft: line += .05 * noise.noise(Vector(p) * 6) + abs(random.gauss(0, .045))  # 生え際は、ばらつかせる
+        return y > line - (0 if soft else .22) and not (x > 1.0 and -.3 < z < .3 and y < .45)
+    hv = [f for f in F if all(scalp(V[i]) and i not in earv and math.dist(V[i], (np.sign(V[i][0]) * V[tip][0], 0, .1)) > .62 for i in f)]
+    for f in hv:
+        for a, b_, c_ in ((f[0], f[1], f[2]), (f[0], f[2], f[-1])): tris.append((V[a], V[b_], V[c_]))
+    tris = np.array(tris); area = np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) * np.where(np.abs(tris[:, 0, 0]) > .55, 2.6, 1)
+    FE = [f for f in F if not any(i in earv for i in f)]  # 髪は耳をよけて流す
+    stand = BVHTree.FromPolygons([tuple(p) for p in V[sorted({i for f in F for i in f})]] if False else [tuple(p) for p in V], FE)
+    def roots(n):
+        i = np.random.choice(len(tris), n, p=area / area.sum()); a, b_ = np.random.rand(2, n); sw = a + b_ > 1; a[sw], b_[sw] = 1 - a[sw], 1 - b_[sw]
+        q = tris[i]; r = q[:, 0] + (q[:, 1] - q[:, 0]) * a[:, None] + (q[:, 2] - q[:, 0]) * b_[:, None]; return [p for p in r if scalp(p, 1)]
+    def world(ps): return [tuple(lie(p) + OFF) for p in ps]
+    def comb(p, target, n, lift_, wob=.02):  # 頭の丸みに沿って target へとかす
+        r = []; ph = random.random() * 6; k0 = random.uniform(.6, 1.3); cl = noise.noise(Vector(p) * 5)
+        for i in range(n):
+            t = i / (n - 1); q = Vector(p).lerp(Vector(target), t); loc, nor, _, _ = stand.find_nearest(q)
+            q = loc + nor * (.012 + lift_ * k0 * math.sin(min(1, t * 1.15) * math.pi * .62)); q += Vector((math.sin(t * 7 + ph), math.cos(t * 6 + ph), 0)) * wob * t * .5 + nor * cl * .05 * math.sin(t * math.pi); r.append(q)
+        return r
+    NS = 1 if view == 'room' else 1.6
+    H = []
+    if G['style'] in ('bun', 'topknot'):
+        knot = Vector((0, 1.42, -.78)) if G['style'] == 'bun' else Vector((0, 1.62, -.35)); 
+        for p in roots(int(46000 * NS)):
+            if G['style'] == 'topknot' and abs(p[0]) < .42 and p[2] > -.35 and p[1] > .5 and False: continue
+            H.append(comb(p, knot + Vector((random.gauss(0, .07), random.gauss(0, .07), random.gauss(0, .05))), 14, .10))
+        R = .50 if G['style'] == 'bun' else .17; ax = (knot - Vector((0, .1, 0))).normalized()
+        for i in range(int(9000 * NS)):  # 結った髷
+            th = random.random() * 6.283; r = R * (.50 + .5 * random.random() ** .4); z0 = random.uniform(-1, 1); L = random.uniform(1.6, 3.2); st = []
+            for k in range(14):
+                a = th + L * k / 13; zz = max(-1, min(1, z0 + .35 * math.sin(a))); rr = (R * .42 + R * .55 * math.sqrt(max(0, 1 - zz * zz)) * (.85 + .15 * r / R)) * (1 + .07 * math.sin(zz * 9 + a * 1.5 + 2 * noise.noise((zz * 3, a, 0))))
+                e1 = ax.cross(Vector((1, 0, 0))).normalized(); e2 = ax.cross(e1)
+                st.append(knot + ax * (.20 + zz * R * .5) + (e1 * math.cos(a) + e2 * math.sin(a)) * rr)
+            H.append(st)
+    else:
+        wild = G['style'] == 'wild'
+        for p in roots(int((24000 if wild else 30000) * NS)):
+            L = random.uniform(.5, 1.0) if wild else random.uniform(.14, .26); loc, nor, _, _ = stand.find_nearest(Vector(p)); d = Vector((0, -.35, -.9)); d = (d - nor * d.dot(nor)).normalized(); cv = noise.noise_vector(Vector(p) * 2.6); st = []; q = Vector(p); 
+            for k in range(14):
+                st.append(q.copy()); t = k / 13; v = (nor * (.75 - t * .6) + d * (.5 + t) + cv * (1.1 if wild else .35)).normalized(); q = q + v * L / 13
+            H.append(st)
+    strands('hair', [world(s) for s in H], hm, .0036 if view != 'ear' else .003)
+    # 眉（目のすぐ上）
+    BROW = .36
+    B = []
+    for i in range(int(420 * G['brow'])):
+        sd = random.choice((-1, 1)); t = random.random(); x = .22 + t * .52; loc, nor, _, _ = stand.find_nearest(Vector((sd * x, BROW + .09 * math.sin(t * 2.6) + random.gauss(0, .02), 1.7)))
+        d = (Vector((sd, .25 - t * .7, 0))).normalized(); B.append([loc + (d * k / 13 + nor * .3 * math.sin(k / 13 * 1.4)) * .13 for k in range(14)])
+    if G.get('beard'):
+        for i in range(3600):
+            a = random.uniform(-1.25, 1.25); y = random.uniform(-1.35, -.45); loc, nor, _, _ = stand.find_nearest(Vector((math.sin(a) * 1.2, y, math.cos(a) * 1.5 + .2)))
+            if loc.z > .30 and (loc.y < -.98 or abs(loc.x) > .50) and loc.y > -1.4: B.append([loc + (nor + Vector((0, -.8, 0))) * .05 * k / 13 for k in range(14)])
+    bm = hm.copy(); [setattr(n.inputs['Color'], 'default_value', (*[a * .45 for a in G['hair']], 1)) for n in bm.node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED']
+    strands('brow', [world(s) for s in B], bm, .0055 if guest == 'granny' else .0038)
 
+if guest == 'cat':
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import cat
+    earw = cat.build(sc, Mat, obj, tube, strands, max((towel.matrix_world @ v.co).z for v in towel.data.vertices if -1 < v.co.x < .8 and -1.6 < v.co.y < 1) - .02, view)
 wood = Mat('wood').set(Roughness=.5); cw = wood.co((1, 1, 9)); wd = wood.noise(cw, 2.2, 8, .6); wood.color(wood.ramp(wd, (.3, (.035, .016, .008)), (.7, (.13, .06, .028)))); wood.bump(wd, .3, .02)
 if G['style'] == 'bun':  # かんざし
     red = Mat('kanzashi').set(Roughness=.2, Coat_Weight=.6); red.b.inputs['Base Color'].default_value = (.30, .02, .012, 1)
@@ -338,12 +346,15 @@ light('POINT', (AX - .5, AY - 4, AZ + 1.5), 3000, (1, .58, .28), 1.3)
 light('AREA', (-5.5, -3.5, 8.5), 1150, (1, .74, .50), 3.2, (0, 0, 0))   # 手もとの行灯（画面の外）
 light('AREA', (7, 5, 9), 260, (1, .52, .24), 3, (0, 0, .4))              # 髪と肩のふち
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.020, .022, .034, 1)
-earw = lie(V[el].mean(0)) + OFF
+if guest != 'cat': earw = lie(V[el].mean(0)) + OFF
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 36
 if view in ('room', 'result'): pos, tgt, lens = Vector((-.7, -13.2, 8.6)), Vector((.42, .2, 1.1 if view == 'room' else -.45)), 60
 elif view == 'ogp': pos, tgt, lens = Vector((-1.2, -11.5, 6.8)), Vector((-1.5, .2, .55)), 62
 elif view == 'icon': pos, tgt, lens = Vector((-.7, -11.5, 8)), Vector((.05, 0, .55)), 98
 else: pos, tgt, lens = earw + Vector((-.25, -2.6, 5.4)), earw + Vector((.03, 0, -.05)), 82
+if guest == 'cat':
+    if view == 'ear': pos, tgt, lens = earw + Vector((-.3, -4.9, 2.7)), earw + Vector((.03, 0, .02)), 74
+    else: pos, tgt, lens = Vector((-.7, -13.2, 8.6)), Vector((.42, .2, 1.1 if view == 'room' else -.45)), 60
 co.location = pos; co.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens
 cam.dof.use_dof = True; cam.dof.focus_distance = (earw - pos).length - (.0 if view == 'ear' else .1); cam.dof.aperture_fstop = .35 if view != 'ear' else .5
 sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.sample_clamp_indirect = 4

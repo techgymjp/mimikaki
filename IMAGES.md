@@ -5,6 +5,7 @@
 - 描く道具: Blender 5.3.1 の Python 版（`bpy`）
 - 和室と客: `tools/render-room.py`
 - 耳の中と、かけら: `tools/render-parts.py`
+- 三毛猫: `tools/cat.py`（形も毛も模様も計算で作ったもの。外部の素材は使っていない）
 - 人体の形: [MakeHuman](https://github.com/makehumancommunity/makehuman) の `base.obj` と `targets`（CC0。権利が放棄されていて、商用でも使える）
 - 髪、着物、角、部屋、質感は、すべて上の道具の中で作ったもの。実在の人をもとにしていない
 

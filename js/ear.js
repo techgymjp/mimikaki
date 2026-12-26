@@ -1,6 +1,6 @@
 // 耳の中。背景は作っておいた絵で、ここでは動く耳かきだけを重ねて描く。
 // 形とカメラは tools/render-parts.py と同じ（半径2の筒を、高さ1.7から下向き42度、縦の画角62度で見る）
-import { THREE, pick, puffTexture, shadowTexture } from './models.js';
+import { THREE, pick, charm, puffTexture, shadowTexture } from './models.js';
 export const R = 2, CAM_Y = 1.7, NEAR = -2.3, DEEP = -7.6, WALL = 0.95;
 
 export class Ear {
@@ -20,6 +20,11 @@ export class Ear {
     this.load = sprite(null, 0.6, { depthTest: false }); this.load.renderOrder = 3; this.load.visible = false; this.scene.add(this.load);
     this.puff = sprite(puffTexture(), 1.75, { depthTest: false }); this.puff.renderOrder = 2; this.puff.visible = false; this.scene.add(this.puff);
     this.grip = new THREE.Vector3(1.1, -0.2, 2.2); this.v = new THREE.Vector3(); this.size = 0.6;
+  }
+  use(style) { // 耳かきを持ち替える
+    const g = pick(9, style); this.stick.geometry.dispose(); this.stick.geometry = this.dark.geometry = g; this.stick.material.shininess = style.shine || 42; this.stick.material.specular.set(style.shine ? 0x9a8a78 : 0x5a3a1c);
+    this.stick.updateMorphTargets(); this.dark.updateMorphTargets();
+    if (this.deco) this.tool.remove(this.deco); this.deco = style.deco ? charm(style.deco) : null; if (this.deco) this.tool.add(this.deco);
   }
   resize(aspect) { this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); this.camera.updateMatrixWorld(); }
   // 画面の位置（-1..1）→ 筒の床の位置。over は、壁や奥の向こうへ指が出ている量（画面の高さ=1）

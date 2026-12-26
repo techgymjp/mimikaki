@@ -35,7 +35,7 @@ def light(kind, loc, e, c, size, tgt=None):
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background'].inputs
 if what == 'canal':  # js/ear.js と同じ形・同じカメラ（半径2の筒、高さ1.7、下向き42度、縦の画角62度）
-    s = {'granny': (.60, .34, .22), 'carpenter': (.47, .25, .15), 'young': (.64, .38, .27), 'oni': (.40, .13, .085)}[kind]; sd = {'granny': 0, 'carpenter': 9, 'young': 21, 'oni': 33}[kind]
+    s = {'granny': (.60, .34, .22), 'carpenter': (.47, .25, .15), 'young': (.64, .38, .27), 'oni': (.40, .13, .085), 'cat': (.62, .33, .27)}[kind]; sd = {'granny': 0, 'carpenter': 9, 'young': 21, 'oni': 33, 'cat': 47}[kind]
     S, Q = 200, 330; v = []; f = []
     for j in range(Q + 1):
         z = -3 + 19 * j / Q

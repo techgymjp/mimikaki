@@ -101,3 +101,15 @@ save('neiki', d, 0.45);
 // んごっ：寝返りの前ぶれ
 d = buf(0.9); for (let i = 0; i < 26; i++) { const t = 0.02 + i * 0.026; ring(d, t, { f: 95, f2: 78, dur: 0.012, amp: Math.sin(Math.PI * i / 26), attack: 0.003 }); grain(d, t, { f: 520, q: 2, dur: 0.01, amp: Math.sin(Math.PI * i / 26) * 0.8, attack: 0.003 }); }
 save('ngo', d, 0.5);
+// ゴロゴロ：三毛猫。低いふるえを、吸う息と吐く息で少し変える。くり返し用
+d = buf(3.2); for (let t = 0; t < 3.18; t += 1 / 25) { const inn = t < 1.4, a = inn ? 0.55 + 0.35 * Math.sin(Math.PI * t / 1.4) : 0.7 + 0.3 * Math.sin(Math.PI * (t - 1.4) / 1.8); grain(d, t, { f: inn ? 260 : 190, q: 1.3, dur: 0.008, amp: a, attack: 0.002, wrap: true }); grain(d, t + 0.004, { f: inn ? 620 : 480, q: 1.5, dur: 0.006, amp: a * 0.55, attack: 0.002, wrap: true }); }
+save('goro', d, 0.55);
+// ぱたっ：猫の耳が動く
+d = buf(0.45); for (const t of [0.01, 0.13, 0.21]) for (let i = 0; i < 26; i++) grain(d, t + rnd() * 0.045, { f: range(600, 2200), q: 0.8, dur: range(0.006, 0.014), amp: range(0.3, 1), attack: 0.003 });
+save('pata', d, 0.5);
+// ぽろん：きれいに取れた。弦を1本はじく
+d = buf(1.8); for (let h = 1; h <= 7; h++) ring(d, 0.002, { f: 587.3 * h * (1 + h * h * 0.00012), dur: 0.26 / Math.sqrt(h) / (1 + h * 0.12), amp: 0.7 / h ** 1.25, attack: 0.0015 }); grain(d, 0.002, { f: 2600, q: 1, dur: 0.004, amp: 0.25 });
+save('koto', d, 0.5);
+// ちりん：鈴つきの耳かき
+d = buf(1.0); [[0, 1], [0.07, 0.5], [0.13, 0.25]].forEach(([t, a]) => [[3320, 0.10, 1], [4870, 0.07, 0.5], [6410, 0.04, 0.3]].forEach(([f, dur, amp]) => ring(d, t, { f, dur, amp: a * amp, attack: 0.001 })));
+save('suzu', d, 0.35);

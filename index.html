@@ -34,9 +34,19 @@
     <h1 data-t="t"></h1>
     <div class="menu">
       <button class="main" id="start" data-t="st"></button>
-      <button id="how" data-t="hw"></button>
+      <div class="row"><button id="pick" data-t="md"></button><button id="how" data-t="hw"></button></div>
       <select id="lang"></select>
       <small data-t="dis"></small>
+    </div>
+  </section>
+
+  <section class="screen" id="modes">
+    <h2 data-t="md"></h2>
+    <div id="tiles"></div>
+    <div class="menu">
+      <button id="puff"><b data-t="br"></b><small data-t="bt"></small></button>
+      <button id="coll" data-t="pk"></button>
+      <button id="back" data-t="ti"></button>
     </div>
   </section>
 
@@ -51,6 +61,7 @@
   <section class="screen" id="result">
     <h2 id="words"></h2>
     <div class="menu">
+      <ul id="score"></ul><p id="gift"></p>
       <button class="main" id="next"></button>
       <div class="row"><button id="again" data-t="ag"></button><button id="share" data-t="sh"></button><button id="home" data-t="ti"></button></div>
     </div>
@@ -61,7 +72,14 @@
     <p data-t="goal"></p>
     <ol id="steps"></ol>
     <p data-t="a1"></p>
-    <ul><li data-t="kp"></li><li data-t="kb"></li><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
+    <ul><li data-t="pd"></li><li data-t="kp"></li><li data-t="kb"></li><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="ph"></li></ul>
+    <button class="main" data-close data-t="cl"></button>
+  </dialog>
+
+  <dialog id="picks">
+    <h2 data-t="pk"></h2>
+    <p data-t="pd"></p><p id="sum"></p>
+    <div id="shelf"></div>
     <button class="main" data-close data-t="cl"></button>
   </dialog>
 

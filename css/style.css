@@ -25,7 +25,7 @@ h1,#result h2{text-shadow:0 2px 14px #000a,0 0 3px #0008}
 .screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;text-align:center;pointer-events:none;
   padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px)}
 .screen button,.screen select{pointer-events:auto}
-[data-screen=load] #load,[data-screen=title] #title,[data-screen=play] #play,[data-screen=result] #result{display:flex}
+[data-screen=load] #load,[data-screen=title] #title,[data-screen=play] #play,[data-screen=modes] #modes,[data-screen=result] #result{display:flex}
 [hidden]{display:none!important}
 
 h1,h2,#say{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif",Georgia,serif;font-weight:600;margin:0;text-wrap:balance}
@@ -59,8 +59,32 @@ small{font-size:13px;line-height:1.5;color:#f3e6cc;text-shadow:0 1px 4px #000}
 #paper svg{width:20px;height:20px}
 #paper .new{animation:drop .35s ease-in}
 @keyframes drop{from{transform:translateY(-20px) rotate(-50deg);opacity:0}}
-#say{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.25;opacity:0;transition:opacity .3s;word-break:auto-phrase}
+#say{flex:1;min-width:0;margin:0;padding-inline-end:8px;overflow-wrap:anywhere;font-size:15px;line-height:1.25;opacity:0;transition:opacity .3s;word-break:auto-phrase}
 #say.on{opacity:1}
+
+/* 目を閉じて */
+[data-mode=blind][data-screen=play] #scene,[data-mode=blind] #view{opacity:0}[data-mode=blind] #view{cursor:none}
+[data-screen=play] #frame{background:#0d0806}
+
+/* 結果。絵の下に、花とボタンの場所を分けて置く */
+#frame{container-type:size;--panel:calc(env(safe-area-inset-bottom) + 232px);--ih:max(calc((100cqh - var(--panel))/.82),161.2cqw)}
+[data-screen=result] #scene{top:auto;height:var(--ih);bottom:calc(var(--panel) - .18*var(--ih))}
+#result{padding-bottom:0}
+#result .menu{position:absolute;inset:auto 0 0;height:var(--panel);max-width:none;padding:10px 24px calc(env(safe-area-inset-bottom) + 14px);background:#0d0806;gap:8px}
+#score{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex:1;align-items:center}
+#score li{word-break:auto-phrase;text-wrap:balance;flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:2px;font-size:12px;line-height:1.25;opacity:.55;align-self:start}
+#score li.on{opacity:1}#score svg{width:34px;height:34px}#score .on svg{animation:bloom .5s calc(.35s + var(--i)*.25s) backwards}
+@keyframes bloom{from{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.2)}}
+.fl{fill:none;stroke:#f3e6cc99;stroke-width:1.2;width:15px;height:15px;vertical-align:-2px}.fl.on{fill:#e8747c;stroke:none}.fl .c{fill:none}.fl.on .c{fill:#ffe2a0}
+#gift{margin:0;font-size:13px;line-height:1.3}#gift.new{color:var(--lamp);font-weight:700;font-size:15px}
+
+/* 遊びを選ぶ */
+#modes{background:var(--dark);overflow-y:auto;pointer-events:auto;gap:14px}
+#modes h2{font-size:24px}#modes .menu{gap:8px;margin-top:0;max-width:none}#modes small{display:block;color:#f3e6ccbb}
+#tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;flex:1;max-height:440px;min-height:250px}
+#tiles button{min-width:0;padding:0;border:0;background:#2a1a10 24% 52%/215% auto no-repeat;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#tiles .dark{background:#000;box-shadow:inset 0 0 0 1px #f3e6cc55}
+#tiles span{background:#140a05cc;font-size:13px;line-height:1.25;padding:5px 4px 1px;overflow-wrap:anywhere}#tiles i{background:#140a05cc;padding-bottom:5px}
 
 dialog{border:0;border-radius:6px;background:var(--paper);color:var(--ink);width:min(92vw,440px);max-height:88dvh;overflow:auto;padding:24px 22px;overscroll-behavior:contain}
 dialog::backdrop{background:#0d0806cc}
@@ -72,6 +96,9 @@ dialog ol li::before{content:counter(n);flex:none;width:28px;height:28px;border-
 dialog ul{padding-inline-start:20px;margin:12px 0 20px;display:grid;gap:6px}
 dialog button,dialog .btn{display:block;width:100%;margin-top:10px;background:transparent;color:var(--ink);border-color:var(--ink)}
 dialog .main{background:var(--ink);color:var(--paper)}
+#sum{display:flex;gap:6px;align-items:center}#sum svg{width:22px;height:22px}
+#shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#shelf button{margin:0;padding:8px 6px;border-color:#2a1a1033;font-size:14px;min-height:76px}
+#shelf .on{border:2px solid #b3261a;background:#fff6e6}#shelf svg.pk{display:block;width:100%}#shelf :disabled{background:#2a1a1012;color:#2a1a10aa;cursor:default}#shelf .fl{stroke:#2a1a1099}
 #sharetext{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){#paper .new{animation:none}}
+@media(prefers-reduced-motion:reduce){#paper .new,#score .on svg{animation:none}}
 @media(prefers-reduced-motion:reduce){[data-screen=enter] #i-room,[data-screen=enter] #i-ear{transform:none}}

@@ -19,12 +19,12 @@ function setLang(l) {
   document.documentElement.dir = l === 'ar' || l === 'ur' ? 'rtl' : 'ltr';
   document.title = T.t;
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });
+  if (C.picks && $('modes')) drawPicks();
   $('steps').replaceChildren(...steps().map(s => Object.assign(document.createElement('li'), { textContent: s })));
   $('lang').setAttribute('aria-label', T.lg); $('quit').setAttribute('aria-label', T.ti);
 }
 const steps = () => touchDevice ? [T.c1, T.c2, T.c3] : [T.p1, T.p2, T.p3];
 for (const [k, v] of Object.entries(LANGS)) $('lang').add(new Option(v, k));
-setLang(lang); $('lang').value = lang;
 $('lang').onchange = e => { setLang(e.target.value); store.set('lang', lang); };
 
 // ---------- 画面 ----------
@@ -40,7 +40,7 @@ let sayTimer, busyUntil = 0;
 function say(text, hold = 0) {
   clearTimeout(sayTimer);
   $('say').classList.toggle('on', !!text);
-  if (text) $('say').textContent = text;
+  if (text) { const e = $('say'); e.textContent = text; for (let f = 15; f > 10; f--) { e.style.fontSize = f + 'px'; if (e.offsetHeight <= 46) break; } } // 帯からはみ出す長い文は、字を縮める
   if (hold) sayTimer = setTimeout(() => say(hint()), hold);
 }
 const sayBusy = () => performance.now() < busyUntil;
@@ -71,33 +71,63 @@ function lay(done) { // 懐紙の上に、取れたものを並べる
 }
 const pic = p => p.half ? (p.seed % 2 ? 'h1' : 'h2') : p.kind === 'flake' ? 'abc'[p.seed % 3] : p.kind;
 
+// ---------- 花と耳かき ---------- 1回で花3つまで：1=全部取れた 2=割らなかった 4=びくっとさせなかった
+let mode = 'guest'; // guest=客の耳 blind=目を閉じて puff=梵天だけ
+const bits = id => parseInt(store.get('f.' + id), 10) & 7 || 0, tally = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1);
+const flowers = () => [...C.guests, C.blind].reduce((s, q) => s + tally(bits(q.id)), 0);
+const flower = on => `<svg class="fl${on ? ' on' : ''}" viewBox="-12 -12 24 24">${[0, 72, 144, 216, 288].map(r => `<circle cy="-6" r="4.6" transform="rotate(${r})"/>`).join('')}<circle r="2.4" class="c"/></svg>`;
+const row = b => [1, 2, 4].map(k => flower(b & k)).join('');
+let held = clamp(parseInt(store.get('pick'), 10) || 0, 0, C.picks.length - 1); if (C.picks[held].need > flowers()) held = 0;
+function usePick(i) { held = i; store.set('pick', i); ear?.use(C.picks[i]); if (sound) sound.tone = C.picks[i]; }
+const pickArt = p => `<svg class="pk" viewBox="0 0 120 26"><g transform="rotate(-6 60 13)"><path d="M4 9q-3 4 0 8q9 3 15-2L116 16V11L19 11.500q-6-5-15-2.500z" fill="${p.color}" stroke="#2a1a1055"/><path d="M72 9.500h4v8h-4z" fill="${p.node}"/>${p.bands ? `<path d="M34 11.300h12v4.200H34zM100 11h12v5h-12z" fill="${p.node}"/>` : ''}${p.speck ? [30, 38, 47, 55, 64, 82, 93, 104].map((x, i) => `<circle cx="${x}" cy="${12.500 + i % 3}" r="1.200" fill="${p.speck}"/>`).join('') : ''}${p.deco === 'bell' ? '<circle cx="96" cy="19" r="5" fill="#d9a12c"/><path d="M91.500 20h9" stroke="#6a4510"/>' : p.deco === 'paw' ? '<circle cx="96" cy="17" r="6.500" fill="#fff6e6" stroke="#2a1a1033"/><circle cx="96" cy="19" r="2.500" fill="#d98a86"/><circle cx="92.500" cy="14.500" r="1.200" fill="#d98a86"/><circle cx="96" cy="13.500" r="1.200" fill="#d98a86"/><circle cx="99.500" cy="14.500" r="1.200" fill="#d98a86"/>' : ''}</g></svg>`;
+function drawPicks() {
+  const n = flowers();
+  $('sum').innerHTML = `${flower(1)}<b>${n}</b> / 18`;
+  $('shelf').replaceChildren(...C.picks.map((p, i) => {
+    const b = document.createElement('button'), open = n >= p.need; b.disabled = !open; b.className = i === held ? 'on' : ''; b.setAttribute('aria-pressed', i === held);
+    b.innerHTML = open ? pickArt(p) + '<span></span>' : `<span class="need">${flower(0)} ${p.need}</span>`; if (open) b.querySelector('span').textContent = T['k' + i];
+    b.onclick = () => { usePick(i); sound.unlock(); sound.play('hook', { vol: 0.7 }); if (p.deco === 'bell') sound.play('suzu', { vol: 0.8 }); drawPicks(); }; return b;
+  }));
+  $('tiles').replaceChildren(...[...C.guests, C.blind].map((q, i) => {
+    const b = document.createElement('button'), dark = q === C.blind; if (!dark && screen === 'modes') b.style.backgroundImage = `url(img/${q.id}-room.webp)`; b.className = dark ? 'dark' : '';
+    b.innerHTML = `<span></span><i>${row(bits(q.id))}</i>`; b.firstChild.textContent = dark ? T.bl : T['g' + q.n];
+    b.onclick = () => { mode = dark ? 'blind' : 'guest'; if (!dark) guest = i; begin(); }; return b;
+  }));
+}
+setLang(lang); $('lang').value = lang;
+
 // ---------- 1回の遊び ----------
 let g = null;
 const known = new Set(); // もう分かっている操作は、くり返し教えない
 const pointer = { on: false, down: false, mouse: false, x: 0, y: 0 };
 const gap = (p, q) => Math.hypot((p.a - q.a) * R, p.z - q.z);
 function newGame() {
-  const G = C.guests[guest], P = C.place, kinds = [...G.kinds, ...Array(G.chips).fill('chip')], list = [];
+  const G = mode === 'blind' ? C.blind : mode === 'puff' ? { kinds: [], chips: 0, shy: 1 } : C.guests[guest], P = C.place, kinds = [...G.kinds, ...Array(G.chips).fill('chip')], list = [];
   for (let tries = 0; list.length < kinds.length; tries++) {
     if (tries > 60) { list.length = 0; tries = 0; } // 残りを置けない並びになったら、初めから置き直す
     const p = { a: (Math.random() * 2 - 1) * P.angle, z: P.deep + Math.random() * (P.near - P.deep), seed: 1 + Math.floor(Math.random() * 999), group: list.length, kind: kinds[list.length] };
     const need = p.kind === 'chip' ? 1 : C.minGap;
     if (list.every(q => gap(p, q) > (q.kind === 'chip' ? 1 : need))) list.push(p);
   }
-  g = { G, list, slots: list.filter(p => p.kind !== 'chip').map(p => ({ seed: p.seed, kind: p.kind, split: false, left: 1 })), done: [], phase: 'search',
+  const first = mode === 'guest' && G.n === 0 && !store.get('taught'), every = G.turn || G.purr;
+  g = { G, list, queue: [], first, lost: 0, slots: list.filter(p => p.kind !== 'chip').map(p => ({ seed: p.seed, kind: p.kind, split: false, left: 1 })), done: [], phase: 'search',
     x: 0, y: 0, vy: 0, vx: 0, fresh: true, a: 0, z: -4, speed: 0, still: 0, seated: false, near: 0, kind: '', held: null, strain: 0, stall: 0, bend: 0,
-    rub: 0, flinch: 0, jolt: 0, t: 0, over: false, turn: G.turn ? { state: 'sleep', t: G.turn * (0.7 + Math.random() * 0.5) } : null, sway: 0, puff: 0 };
-  ear.carry(null); ear.brush(false); drawMarks(); say(hint());
+    rub: 0, flinch: 0, jolt: 0, t: 0, over: false, turn: every ? { state: 'sleep', t: every * (0.7 + Math.random() * 0.5) } : null, sway: 0, puff: 0 };
+  if (first) { g.queue = list.splice(1); list[0].a = list[0].a < 0 ? -0.3 : 0.3; list[0].z = -5; } // 初めての人は、1つずつ
+  ear.carry(null); ear.brush(false); drawMarks(); busyUntil = 0;
+  if (mode === 'puff') { g.phase = 'bonten'; ear.brush(true); }
+  if (mode === 'blind') tell(T.bd, 3500); else say(hint());
 }
 function hint() {
   if (!g || g.over) return '';
-  if (g.turn && g.turn.state !== 'sleep') return T.tr;
-  if (g.phase === 'bonten') return g.puff < 3 ? T.bo : '';
+  const s = i => (g.first ? '①②③'[i] + ' ' : '') + steps()[i];
+  if (g.turn && g.turn.state !== 'sleep') return g.G.purr ? T.ct : T.tr;
+  if (g.phase === 'bonten') return g.puff < 3 ? (mode === 'puff' ? T.bt : T.bo) : '';
   if (g.phase === 'rock') return T.kb;
-  if (g.phase === 'pull') return known.has('pull') ? '' : steps()[2];
+  if (g.phase === 'pull') return known.has('pull') ? '' : s(2);
   if (g.phase !== 'search') return '';
-  if (g.near > 0.45) return g.kind === 'powder' ? (known.has('powder') ? '' : T.kp) : known.has('pull') ? '' : steps()[1];
-  return known.has('pull') ? '' : steps()[0];
+  if (g.near > 0.45) return g.kind === 'powder' ? (known.has('powder') ? '' : T.kp) : known.has('pull') ? '' : (g.first ? T.l1 + ' ' : '') + s(1);
+  return known.has('pull') && g.lost < C.lostTime ? '' : s(0);
 }
 function drawMarks(fresh = -1) {
   $('paper').innerHTML = g.slots.map((s, i) => `<svg viewBox="0 0 36 36" class="${i === fresh ? 'new' : ''}">${s.left ? '<circle cx="18" cy="18" r="5" fill="none" stroke="#f3e6cc" stroke-width="2.5" opacity=".6"/>' : '<circle cx="18" cy="18" r="7" fill="#e0a95c"/>'}</svg>`).join('');
@@ -128,9 +158,10 @@ function search(dt, at) {
   g.a = at.a; g.z = at.z;
   let best = null, dist = 99;
   for (const p of g.list) { const d = gap(p, g); if (d < dist) { dist = d; best = p; } }
-  const n = clamp(1 - (dist - C.catchRadius * 0.5) / (C.hearRadius - C.catchRadius * 0.5), 0, 1), was = g.near > 0.45;
+  const n = clamp(1 - (dist - C.catchRadius * 0.5) / ((g.first && !known.has('pull') ? C.hearFirst : C.hearRadius) - C.catchRadius * 0.5), 0, 1), was = g.near > 0.45;
   g.near = n; g.kind = best?.kind || ''; sound.music(C.volume.bgmSearch * (1 - n));
-  if (was !== n > 0.45 && !sayBusy()) say(hint());
+  const lost = g.lost; g.lost = n > 0.45 ? 0 : g.lost + dt;
+  if ((was !== n > 0.45 || lost < C.lostTime && g.lost >= C.lostTime) && !sayBusy()) say(hint());
   const move = clamp(g.speed / 0.3, 0, 1);
   sound.search(dt, { near: n, side: best ? clamp((best.a - g.a) * R / C.panWidth, -1, 1) : 0, tipPan: g.a / 0.95, move, kind: g.kind });
 
@@ -192,9 +223,9 @@ function pull(dt, at) {
   const waiting = g.turn && g.turn.state !== 'sleep'; // 寝返りを待つ間は、止まっていてよい
   g.stall = v < C.stallSpeed && !waiting ? g.stall + dt : Math.min(0, g.stall);
   if (g.stall > C.stallTime) return letGo();
-  if (g.z >= C.pullExit) { known.add('pull'); take(); }
+  if (g.z >= C.pullExit) { known.add('pull'); store.set('taught', 1); take(); }
 }
-function take() { g.phase = 'lift'; g.liftT = 0; g.dropped = false; g.near = 0; sound.quiet(); buzz([12, 60, 12]); say(''); if (g.held.kind === 'powder') ear.carry(tex.powder, 0.7); }
+function take() { g.phase = 'lift'; g.liftT = 0; g.dropped = false; g.near = 0; g.lost = 0; sound.quiet(); if (C.picks[held].deco === 'bell') sound.play('suzu', { vol: 0.7 }); buzz([12, 60, 12]); say(''); if (g.held.kind === 'powder') ear.carry(tex.powder, 0.7); }
 function letGo() { // 途中で離れた。その場に残る
   const p = g.held; p.a = g.a; p.z = Math.min(g.z, C.pullExit - 0.5); g.list.push(p); g.held = null; g.phase = 'search'; g.seated = true; g.tilt = 0;
   ear.carry(null); sound.quiet(); sound.play('tap', { vol: 0.6 }); tell(T.sl);
@@ -214,10 +245,11 @@ function lift(dt) {
   if (g.liftT > 0.6 && !g.dropped) {
     g.dropped = true; const s = g.slots[g.held.group]; s.left--;
     ear.carry(null); sound.play('drop', { vol: 0.8, rate: s.kind === 'big' ? 0.75 : 1 });
-    if (!s.left) { g.done.push(s); drawMarks(g.held.group); }
-    tell(T.fu, 1500); g.held = null;
+    if (!s.left) { g.done.push(s); drawMarks(g.held.group); if (!s.split) sound.play('koto', { vol: 0.55, rate: [1, 4 / 3, 3 / 2][g.done.length - 1] || 1 }); }
+    tell(s.split ? T.fu : T.ok, 1500); g.held = null;
   }
   if (g.liftT < 1) return;
+  if (!g.list.some(p => p.kind !== 'chip') && g.queue.length) g.list.push(g.queue.shift());
   if (g.list.some(p => p.kind !== 'chip')) { g.phase = 'search'; g.fresh = true; g.seated = true; } else {
     g.phase = 'bonten'; g.fresh = true; g.puff = 0; ear.brush(true); sound.sleep(0); sound.music(C.volume.bgm * 0.45); $('i-canal').style.transform = ''; busyUntil = 0; say(hint());
   }
@@ -226,22 +258,31 @@ function bonten(dt, at) { // 仕上げの梵天。何をしても失敗しない
   g.a = at.a; g.z = at.z; const before = g.puff; g.puff += dt;
   sound.puff(clamp(g.speed / 0.35, 0, 1), g.a / 0.95);
   if (before < 3 && g.puff >= 3) say('');
-  if (g.puff >= C.puffTime) { g.done.length = 0; g.done.push(...g.slots); finish(); }
+  if (g.puff >= C.puffTime && mode !== 'puff') { g.done.length = 0; g.done.push(...g.slots); finish(); }
 }
-function sleeper(dt) { // 若旦那の寝返り。寝息が変わったら、動きを止めて待つ
-  const u = g.turn; u.t -= dt;
-  if (u.state === 'sleep') { sound.sleep(0.16); if (u.t <= 0 && g.phase !== 'rock') { u.state = 'warn'; u.t = C.turnWarn; sound.play('ngo', { vol: 0.7 }); buzz([20, 80, 20]); busyUntil = 0; say(hint()); } } else if (u.state === 'warn') {
-    sound.sleep(0.26, 1.7); g.sway = Math.sin(g.t * 9) * 0.12; if (u.t <= 0) { u.state = 'turn'; u.t = C.turnTime; u.dir = Math.random() < 0.5 ? -1 : 1; sound.sleep(0); sound.play('rustle', { vol: 0.7, rate: 0.7, pan: u.dir * 0.4 }); }
+function sleeper(dt) { // 若旦那の寝返りと、猫の耳。寝息やゴロゴロが変わったら、動きを止めて待つ
+  const u = g.turn, cat = g.G.purr, every = cat || g.G.turn, long = cat ? C.purrTime : C.turnTime; u.t -= dt;
+  const calm = () => { g.sway = 0; u.state = 'sleep'; u.t = every * (0.8 + Math.random() * 0.6); };
+  if (u.state === 'sleep') {
+    if (cat) sound.purr(0.3); else sound.sleep(0.16);
+    if (u.t <= 0 && g.phase !== 'rock') { u.state = 'warn'; u.t = cat ? C.purrWarn : C.turnWarn; if (cat) sound.purr(0); else sound.play('ngo', { vol: 0.7 }); buzz([20, 80, 20]); busyUntil = 0; say(hint()); }
+  } else if (u.state === 'warn') {
+    if (!cat) sound.sleep(0.26, 1.7); g.sway = Math.sin(g.t * (cat ? 30 : 9)) * (cat ? 0.05 : 0.12);
+    if (u.t <= 0) { u.state = 'turn'; u.t = long; u.dir = Math.random() < 0.5 ? -1 : 1; sound.sleep(0); if (cat) sound.play('pata', { vol: 0.7, pan: u.dir * 0.4 }); else sound.play('rustle', { vol: 0.7, rate: 0.7, pan: u.dir * 0.4 }); }
   } else {
-    g.sway = u.dir * Math.sin((1 - u.t / C.turnTime) * Math.PI);
-    if (u.t <= 0) { g.sway = 0; u.state = 'sleep'; u.t = C.guests[guest].turn * (0.8 + Math.random() * 0.6); say(hint()); } else if (pointer.on && g.speed > C.stillSpeed * 1.6 && u.t < C.turnTime * 0.85) { g.sway = 0; u.state = 'sleep'; u.t = C.guests[guest].turn; if (g.held) { const p = g.held; p.a = g.a; p.z = Math.min(g.z, C.pullExit - 0.5); g.list.push(p); g.held = null; ear.carry(null); } flinch(); }
+    const k = 1 - u.t / long; g.sway = cat ? u.dir * Math.sin(k * Math.PI * 5) * (1 - k) * 0.55 : u.dir * Math.sin(k * Math.PI);
+    if (u.t <= 0) {
+      calm();
+      if (cat && g.list.length) { const P = C.place; for (const p of g.list) { const o = { a: p.a, z: p.z }; for (let i = 0; i < 20; i++) { p.a = clamp(o.a + (Math.random() - 0.5) * C.purrShift, -P.angle, P.angle); p.z = clamp(o.z + (Math.random() - 0.5) * 2 * C.purrShift, P.deep, P.near); if (g.list.every(q => q === p || gap(p, q) > 1)) break; } } tell(T.mv); } else say(hint());
+    } else if (pointer.on && g.speed > C.stillSpeed * 1.6 && k > 0.15) { calm(); if (g.held) { const p = g.held; p.a = g.a; p.z = Math.min(g.z, C.pullExit - 0.5); g.list.push(p); g.held = null; ear.carry(null); } flinch(true); }
   }
 }
-function flinch() {
+function flinch(moved = false) {
   g.rub = 0; g.bend = 0; g.flinch++; g.jolt = 1; g.phase = 'wince'; g.near = 0;
-  sound.quiet(); sound.play('rustle', { vol: 0.6 }); buzz(45); tell(T.nn, 1500);
+  const left = C.flinches - g.flinch;
+  sound.quiet(); sound.play('rustle', { vol: 0.6 }); buzz(45); tell(moved || !left ? T.nn : T.fl.replace('{n}', left), 2000);
   const me = g;
-  setTimeout(() => { if (g !== me || g.over) return; if (g.flinch >= C.flinches) finish(true); else { g.phase = 'search'; g.fresh = true; } }, 850);
+  setTimeout(() => { if (g !== me || g.over) return; if (!left) finish(true); else { g.phase = 'search'; g.fresh = true; } }, 850);
 }
 async function finish(early = false) {
   const me = g; g.over = true; g.phase = 'end'; sound.sleep(0);
@@ -249,11 +290,19 @@ async function finish(early = false) {
   $('shade').classList.add('on'); await wait(480); if (g !== me) return;
   say(''); lay(g.done); ear.brush(false);
   const w = $('words'), split = g.slots.some(s => s.split);
-  w.textContent = early ? T.r4 : guest ? T['q' + guest] : split ? T.r2 : T.r1;
+  const n = mode === 'blind' ? 0 : C.guests[guest].n;
+  w.textContent = early ? (n === 4 ? '' : T.r4) : n ? T['q' + n] : split ? T.r2 : T.r1;
   if (early) w.prepend(Object.assign(document.createElement('span'), { textContent: T.r3 }));
-  onward = !early; $('next').textContent = early ? T.ag : T.nx; $('again').hidden = early;
-  if (!early) store.set('guest', (guest + 1) % C.guests.length);
+  // 花をつける。増えて、新しい耳かきが届いたら、すぐ持ち替える
+  const got = early ? 0 : 1 | (split ? 0 : 2) | (g.flinch ? 0 : 4), before = flowers(); store.set('f.' + g.G.id, bits(g.G.id) | got);
+  const now = flowers(), fresh = C.picks.map((p, i) => i).filter(i => C.picks[i].need > before && C.picks[i].need <= now), next = C.picks.find(p => p.need > now);
+  $('score').innerHTML = [T.s1, T.s2, T.s3].map((t, i) => `<li class="${got >> i & 1 ? 'on' : ''}" style="--i:${i}">${flower(got >> i & 1)}<span>${t}</span></li>`).join('');
+  $('gift').classList.toggle('new', !!fresh.length); $('gift').textContent = fresh.length ? T.nw + fresh.map(i => T['k' + i]).join(lang === 'ja' || lang === 'zh-Hant' ? '・' : ', ') : next ? T.lf.replace('{n}', next.need - now) : `${T.pk} ${C.picks.length}/${C.picks.length}`;
+  if (fresh.length) usePick(fresh.at(-1)); drawPicks();
+  onward = !early && mode === 'guest'; $('next').textContent = onward ? T.nx : T.ag; $('again').hidden = !onward;
+  if (onward) store.set('guest', (guest + 1) % C.guests.length);
   show('result'); sound.music(C.volume.bgm); $('shade').classList.remove('on'); sound.play('furin', { vol: 0.35, pan: 0.5 });
+  if (fresh.length) setTimeout(() => { if (screen === 'result') [1, 4 / 3, 3 / 2, 2].forEach((r, i) => setTimeout(() => sound.play('koto', { vol: 0.5, rate: r }), i * 140)); }, 900);
 }
 let onward = false;
 
@@ -300,25 +349,26 @@ async function begin() {
   entering = true; g = null; sound.unlock(); sound.play('furin', { vol: 0.4, pan: 0.6 });
   if (screen !== 'title') { $('shade').classList.add('on'); await wait(460); }
   try { await dress(guest); } catch (e) { entering = false; return fail(e); }
-  $('who').textContent = T['g' + guest]; show('title'); void $('i-room').offsetWidth;
+  $('who').textContent = mode === 'blind' ? T.bl : mode === 'puff' ? T.br : T['g' + C.guests[guest].n]; document.body.dataset.mode = mode; show('title'); void $('i-room').offsetWidth;
   $('shade').classList.remove('on'); show('enter');
-  loadGuest((guest + 1) % C.guests.length).catch(() => {}); // 次の客の絵を、遊んでいる間に読んでおく
+  if (mode === 'guest') loadGuest((guest + 1) % C.guests.length).catch(() => {}); // 次の客の絵を、遊んでいる間に読んでおく
   await wait(1500); $('shade').classList.add('on'); await wait(480);
   entering = false; activeId = null; pointer.on = pointer.down = false; shifted = ''; $('i-canal').style.transform = '';
-  show('play'); resize(); newGame(); ear.setTool(0, -4, 0, 0); sound.music(C.volume.bgmSearch); $('shade').classList.remove('on');
+  show('play'); resize(); newGame(); ear.setTool(0, -4, 0, 0); sound.music(mode === 'puff' ? C.volume.bgm * 0.45 : C.volume.bgmSearch); $('shade').classList.remove('on');
 }
 async function home() {
   g = null; say(''); sound.quiet(); sound.sleep(0); sound.music(C.volume.bgm); const n = parseInt(store.get('guest'), 10); if (screen === 'result' && onward && n >= 0) guest = n;
   try { await dress(guest); } catch {} show('title');
 }
-$('start').onclick = begin; $('again').onclick = begin; $('home').onclick = home; $('quit').onclick = home;
+$('start').onclick = () => { mode = 'guest'; begin(); }; $('pick').onclick = () => { show('modes'); drawPicks(); }; $('puff').onclick = () => { mode = 'puff'; begin(); };
+$('coll').onclick = () => { drawPicks(); $('picks').showModal(); }; $('back').onclick = home; $('again').onclick = begin; $('home').onclick = home; $('quit').onclick = home;
 $('next').onclick = () => { if (entering) return; if (onward) guest = (guest + 1) % C.guests.length; onward = false; begin(); };
 $('how').onclick = () => $('howto').showModal();
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 // ---------- シェア ----------
-const shareText = () => `${guest ? T.sg : T.sx} #techgym\n${C.url}`;
+const shareText = () => `${guest || mode !== 'guest' ? T.sg : T.sx} #techgym\n${C.url}`;
 $('share').onclick = async () => {
   if (touchDevice && navigator.share) { try { await navigator.share({ text: shareText() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   $('sharetext').textContent = shareText(); $('copy').textContent = T.cp;
@@ -347,11 +397,11 @@ function fail(e) { console.error(e); $('shade').classList.remove('on'); show('lo
     // 初めの引っかかりを、ここで済ませる
     for (const k of FLAKES) renderer.initTexture(tex[k]);
     ear.carry(tex.a); ear.brush(true); ear.setTool(0, -4, 0, 0); renderer.render(ear.scene, ear.camera); ear.carry(null); ear.brush(false);
-    show('title'); requestAnimationFrame(loop);
+    usePick(held); show('title'); requestAnimationFrame(loop);
   } catch (e) { fail(e); }
 })();
 document.addEventListener('visibilitychange', () => {
   if (!sound?.opened) return;
   if (document.hidden) { activeId = null; pointer.on = pointer.down = false; sound.ctx.suspend(); } else sound.ctx.resume();
 });
-if (params.has('debug')) window.__debug = { get g() { return g; }, get sound() { return sound; }, get ear() { return ear; }, get ratio() { return ratio; }, get guest() { return guest; }, finish, C };
+if (params.has('debug')) window.__debug = { get g() { return g; }, get sound() { return sound; }, get ear() { return ear; }, get ratio() { return ratio; }, get guest() { return guest; }, get mode() { return mode; }, finish, say, C };
