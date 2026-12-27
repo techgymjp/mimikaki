@@ -14,4 +14,4 @@ for d, n in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
         i = src.resize((n, n), Image.LANCZOS).convert('RGBA'); i.putalpha(mask.resize((n, n), Image.LANCZOS)); i.save(p + name + '.png')
 x = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/ic_launcher_background" />\n    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n</adaptive-icon>\n'
 for n in ('ic_launcher', 'ic_launcher_round'): open(f'{R}mipmap-anydpi-v26/{n}.xml', 'w').write(x)
-os.makedirs('docs/store', exist_ok=True); src.resize((512, 512), Image.LANCZOS).save('docs/store/icon-512.png')
+os.makedirs('docs/store/play', exist_ok=True); src.resize((512, 512), Image.LANCZOS).save('docs/store/play/icon-512.png')
