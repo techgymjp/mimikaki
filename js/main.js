@@ -67,9 +67,9 @@ async function dress(n) {
 function lay() { // 懐紙の上に、取れたものを山に積む
   const at = (kind, x, y, w, r) => { const i = new Image(); i.src = `img/flake-${kind}.webp`; i.alt = ''; i.style.cssText = `left:${x - w / 2}%;top:${y}%;width:${w}%;transform:translateY(-50%) rotate(${r}deg)`; return i; };
   const L = g.got.filter(p => p.kind !== 'chip').sort((p, q) => q.mm - p.mm), e = [];
-  L.forEach((p, i) => { const k = Math.sqrt(i / Math.max(8, L.length)), a = i * 2.4; e.push([68 - (1 - k) * 2.5 + Math.sin(a) * k * 4.2, at(p.pic, 34 + Math.cos(a) * k * 13, 68 - (1 - k) * 2.5 + Math.sin(a) * k * 4.2, 8 + p.mm * 0.9, p.rot * 57)]); });
+  L.forEach((p, i) => { const k = Math.sqrt(i / Math.max(8, L.length)), a = i * 2.4; e.push([66.8 - (1 - k) * 2.5 + Math.sin(a) * k * 4.2, at(p.pic, 34 + Math.cos(a) * k * 13, 66.8 - (1 - k) * 2.5 + Math.sin(a) * k * 4.2, 8 + p.mm * 0.9, p.rot * 57)]); });
   e.sort((p, q) => p[0] - q[0]); const n = e.map(q => q[1]);
-  if (g.core.out) { const m = g.core.mm, w = 15 + m * 0.3; n.push(at('core', 64 - w * 0.26, 68.4, w * 0.62, 20), at('core', 64 + w * 0.02, 68, w * 0.56, 130), at('core', 64 + w * 0.28, 67.4, w * 0.44, 250), Object.assign(document.createElement('b'), { textContent: Math.round(m) + 'mm' })); }
+  if (g.core.out) { const m = g.core.mm, w = 15 + m * 0.3, up = Math.max(0, w - 24) * 0.2; n.push(at('core', 64 - w * 0.26, 67.2 - up, w * 0.62, 20), at('core', 64 + w * 0.02, 66.8 - up, w * 0.56, 130), at('core', 64 + w * 0.28, 66.2 - up, w * 0.44, 250), Object.assign(document.createElement('b'), { textContent: Math.round(m) + 'mm' })); }
   $('items').replaceChildren(...n);
 }
 // ---------- 花と耳かき ---------- 1回で花4つまで：1=全部取れた 2=崩さなかった 4=びくっとさせなかった 8=大物が30mm以上
