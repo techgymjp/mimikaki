@@ -1,7 +1,7 @@
 // Google AdMob の広告。Android アプリのときだけ動き、Web 版では何もしない
 import { AD_MODE } from './ads-config.js';
 const TEST = { interstitial: 'ca-app-pub-3940256099942544/1033173712', rewarded: 'ca-app-pub-3940256099942544/5224354917', banner: 'ca-app-pub-3940256099942544/9214589741' }; // Google 公式のテスト用
-const PRODUCTION = { interstitial: '', rewarded: '', banner: '' }; // AdMob で作った広告ユニットの ID を入れる。空の種類は、本番では出さない
+const PRODUCTION = { interstitial: 'ca-app-pub-6411535997477460/9645312189', rewarded: 'ca-app-pub-6411535997477460/1944796464', banner: 'ca-app-pub-6411535997477460/8346553283' }; // AdMob の広告ユニット（Android）。空の種類は、本番では出さない
 const RETRY_MS = 20000, VOLUME = 0.3; // 静かなゲームなので、広告の音は小さめにする
 
 const cap = window.Capacitor;
