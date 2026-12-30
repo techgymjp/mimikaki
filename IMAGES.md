@@ -16,3 +16,5 @@ MH=<makehumanの場所>/makehuman/data python tools/render-room.py granny room g
 ```
 
 場面は `room`（タイトル）、`ear`（耳へ寄る）、`result`（結果）、`icon`、`ogp`。できた絵は WebP に直して `img/` に置きます。
+
+`img/ogp.jpg`（シェアしたときの画像）は全言語共通の1枚です。題名などの文字、ボタン、得点は入れません。場面 `ogp` を縮尺1で描き、JPEGに直しただけのものです。耳かき棒も同じ道具の中で作っています。

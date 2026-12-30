@@ -375,16 +375,33 @@ if G.get('soft'): light('AREA', (-1.5, -9, 4.5), 420, (1, .80, .62), 5, (0, -.5,
 light('AREA', (7, 5, 9), 260, (1, .52, .24), 3, (0, 0, .4))              # 髪と肩のふち
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.020, .022, .034, 1)
 if guest != 'cat': earw = lie(V[el].mean(0)) + OFF
+# 竹の耳かき（共有画像で使う）。さじの先を耳の手前に置き、梵天のついた柄を左上へのばす。耳垢は描かない
+if view == 'ogp':
+    q = earw + Vector((-.17, .03, .10)); ax = Vector((-.92, -.17, .30)).normalized(); sx = ax.cross(Vector((0, -.38, 1))).normalized(); up = sx.cross(ax); K = .56; LEN = 5.1
+    st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
+    zs = [0, .006, .02, .04, .07, .1, .14, .18, .23, .28, .34, .42, .52, .66, .85, 1.05, 1.3, 1.6, 2, 2.5, 2.98, 3.02, 3.06, 3.1, 3.14, 4, 5, LEN]; vv, ff, N = [], [], 28
+    for i, z in enumerate(zs):
+        node = 1.14 if 3 < z < 3.12 else 1; sp = .26 * math.sqrt(1 - (1 - min(1, z / .13)) ** 2) * (1 - .8 * st(.14, .5, z))
+        wd_ = (max(.01, sp) + .06 * st(.4, 1.4, z)) * node; h_ = (.03 + .045 * st(.2, .9, z) + .04 * st(1, 2.6, z)) * node; y = .34 * math.sin(min(1, z / .3) * math.pi / 2); lz = z * 2.6 if z < .36 else .936 + (z - .36) * .495 if z < 1.5 else z
+        for k in range(N): c_, s_ = math.cos(k / N * 2 * math.pi), math.sin(k / N * 2 * math.pi); vv.append(q + (sx * c_ * wd_ + up * (y + s_ * h_ + .05 * (1 - st(.05, .2, z)) * (c_ * wd_ / .3) ** 2) + ax * lz) * K)
+        if i: ff += [((i - 1) * N + k, (i - 1) * N + (k + 1) % N, i * N + (k + 1) % N, i * N + k) for k in range(N)]
+    bb_ = Mat('bamboo').set(Roughness=.6, Specular_IOR_Level=.25); bn = bb_.noise(bb_.co((1, 7, 7)), 1.6, 4, .5); bb_.color(bb_.ramp(bn, (.3, (.30, .135, .035)), (.7, (.48, .25, .08)))); bb_.bump(bn, .15, .01)
+    obj('pick', vv, ff, bb_)
+    end = q + (ax * LEN + up * .34) * K; fl_ = []
+    for i in range(16000):
+        d = Vector(np.random.normal(size=3)).normalized(); e_ = Vector(np.random.normal(size=3)) * .16; r_ = random.uniform(.40, .50); fl_.append([end + ax * .28 + (d + e_ * (t / 7) ** 2).normalized() * r_ * (.25 + .75 * t / 7) for t in range(8)])
+    wf = bpy.data.materials.new('puff'); wf.use_nodes = True; wf.node_tree.nodes.clear(); wd2 = wf.node_tree.nodes.new('ShaderNodeBsdfHairPrincipled'); wd2.parametrization = 'COLOR'; wd2.inputs['Color'].default_value = (.93, .88, .78, 1); wd2.inputs['Roughness'].default_value = .5
+    wf.node_tree.links.new(wd2.outputs[0], wf.node_tree.nodes.new('ShaderNodeOutputMaterial').inputs[0]); strands('puff', fl_, wf, .0042)
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.sensor_fit = 'VERTICAL'; cam.sensor_height = 36
 if view in ('room', 'result'): pos, tgt, lens = Vector((-.7, -13.2, 8.6)), Vector((.42, .2, 1.1 if view == 'room' else -.45)), 60
-elif view == 'ogp': pos, tgt, lens = Vector((-1.2, -11.5, 6.8)), Vector((-1.5, .2, .55)), 62
+elif view == 'ogp': pos, tgt, lens = earw + Vector((-.5, -6.2, 7.6)), earw + Vector((-.93, -.40, .0)), 107
 elif view == 'icon': pos, tgt, lens = Vector((-.7, -11.5, 8)), Vector((.05, 0, .55)), 98
 else: pos, tgt, lens = earw + Vector((-.25, -2.6, 5.4)), earw + Vector((.03, 0, -.05)), 82
 if guest == 'cat':
     if view == 'ear': pos, tgt, lens = earw + Vector((-.3, -4.9, 2.7)), earw + Vector((.03, 0, .02)), 74
     else: pos, tgt, lens = Vector((-.7, -13.2, 8.6)), Vector((.42, .2, 1.1 if view == 'room' else -.45)), 60
 co.location = pos; co.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens
-cam.dof.use_dof = True; cam.dof.focus_distance = (earw - pos).length - (.0 if view == 'ear' else .1); cam.dof.aperture_fstop = .35 if view != 'ear' else .5
+cam.dof.use_dof = True; cam.dof.focus_distance = (earw - pos).length - (.0 if view == 'ear' else .1); cam.dof.aperture_fstop = {'ear': .5, 'ogp': 1.1}.get(view, .35)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.sample_clamp_indirect = 4
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .35
 W_, H_ = {'ogp': (1200, 630), 'icon': (512, 512)}.get(view, (1000, 1612)); sc.render.resolution_x = int(W_ * scale); sc.render.resolution_y = int(H_ * scale); sc.render.filepath = os.path.abspath(out)
